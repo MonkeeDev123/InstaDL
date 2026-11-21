@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screen titles & Navigation -->
+    <string name="title_download_history">下载历史</string>
+    <string name="tab_download">下载</string>
+    <string name="tab_history">历史</string>
+
+    <!-- Actions & Accessibility -->
+    <string name="action_clear">清除</string>
+    <string name="action_paste">粘贴</string>
+    <string name="action_download">下载</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_retry">重试</string>
+    <string name="action_delete">删除</string>
+    <string name="cd_update_ytdlp">更新 yt-dlp</string>
+    <string name="cd_clear_input">清除输入</string>
+
+    <!-- Download tab -->
+    <string name="download_card_title">粘贴 Instagram 链接</string>
+    <string name="download_card_subtitle">支持 Reels、视频和照片。您也可以通过“分享”直接发送链接。</string>
+    <string name="section_active_downloads">正在下载</string>
+
+    <!-- History tab -->
+    <string name="history_empty">下载历史为空</string>
+
+    <!-- Download statuses -->
+    <string name="status_preparing">正在准备…</string>
+    <string name="status_queued">排队中…</string>
+    <string name="status_downloading">正在下载…</string>
+    <string name="status_downloading_photo">正在下载照片…</string>
+    <string name="status_progress_percent">%1$d%%</string>
+    <string name="status_downloading_percent">正在下载 %1$d%%</string>
+    <string name="status_saved_at">已保存 • %1$s</string>
+
+    <!-- Default media titles -->
+    <string name="default_media_title">Instagram 媒体</string>
+    <string name="default_photo_title">Instagram 照片 %1$d</string>
+
+    <!-- Messages -->
+    <string name="msg_invalid_url">未找到有效链接</string>
+    <string name="msg_download_queued">下载已添加到队列</string>
+    <string name="msg_updating_ytdlp">正在更新 yt-dlp 引擎…</string>
+    <string name="msg_ytdlp_updated">yt-dlp 更新成功！</string>
+    <string name="msg_ytdlp_up_to_date">您的 yt-dlp 已是最新版本</string>
+    <string name="msg_ytdlp_check_failed">检查更新失败</string>
+    <string name="msg_ytdlp_update_error">更新出错：%1$s</string>
+
+    <!-- Errors -->
+    <string name="error_no_network">无网络连接</string>
+    <string name="error_open_file">无法打开文件</string>
+    <string name="error_download_generic">下载失败</string>
+    <string name="error_cancelled_by_user">已被用户取消</string>
+    <string name="error_save_file_gallery">无法将文件保存到相册</string>
+    <string name="error_save_photo_gallery">无法将照片保存到相册</string>
+    <string name="error_content_not_found">未找到内容（账号可能为私密）</string>
+    <string name="error_unknown_download">未知下载错误</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">InstaDL 下载</string>
+    <string name="notif_channel_description">Instagram 下载进度和状态</string>
+    <string name="notif_preparing_download">正在准备下载…</string>
+    <string name="notif_downloading_video">正在下载视频：%1$d%%</string>
+    <string name="notif_downloading_video_eta">正在下载视频：%1$d%% • 约 %2$d 秒</string>
+    <string name="notif_searching_photo">正在页面中查找照片…</string>
+    <string name="notif_saved_to_gallery">已保存到相册</string>
+
+    <!-- Download details dialog -->
+    <string name="details_dialog_title">下载详情</string>
+    <string name="details_title">名称</string>
+    <string name="details_description">描述</string>
+    <string name="details_file_size">文件大小</string>
+    <string name="details_dimensions">分辨率</string>
+    <string name="details_duration">时长</string>
+    <string name="details_saved_path">保存路径</string>
+    <string name="details_error">错误信息</string>
+    <string name="action_open">打开</string>
+    <string name="action_close">关闭</string>
+
+    <!-- Settings -->
+    <string name="tab_settings">设置</string>
+    <string name="title_settings">设置</string>
+    <string name="settings_section_files">文件与保存</string>
+    <string name="settings_section_appearance">外观与语言</string>
+    <string name="settings_section_notifications">通知</string>
+    <string name="settings_section_engine">yt-dlp 引擎</string>
+    <string name="settings_section_storage">存储与历史</string>
+
+    <string name="settings_save_folder">保存位置</string>
+    <string name="settings_save_folder_default">默认相册 (Movies/InstaDL, Pictures/InstaDL)</string>
+    <string name="settings_reset_folder">恢复默认位置</string>
+    <string name="settings_randomize_names">随机化文件名</string>
+    <string name="settings_randomize_names_subtitle">使用随机文件名替代原标题</string>
+
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_language">应用语言</string>
+    <string name="settings_language_system">跟随系统</string>
+
+    <string name="settings_completion_notification">下载完成通知</string>
+    <string name="settings_completion_notification_subtitle">文件保存完成后显示通知</string>
+
+    <string name="settings_ytdlp_channel">更新通道</string>
+    <string name="settings_ytdlp_channel_stable">Stable</string>
+    <string name="settings_ytdlp_channel_nightly">Nightly</string>
+    <string name="settings_ytdlp_update">更新 yt-dlp</string>
+    <string name="settings_ytdlp_update_subtitle">使用所选通道检查更新</string>
+
+    <string name="settings_clear_cache">清除临时缓存</string>
+    <string name="settings_clear_cache_subtitle">当前占用：%1$s</string>
+    <string name="settings_clear_history">清空全部历史</string>
+    <string name="settings_clear_history_subtitle">移除历史记录中的所有条目（已保存的文件不会删除）</string>
+    <string name="settings_clear_history_confirm_title">清空全部历史？</string>
+    <string name="settings_clear_history_confirm_message">将删除所有下载历史记录条目。已下载的文件仍会保留在设备上。</string>
+
+    <string name="msg_folder_updated">保存位置已更新</string>
+    <string name="msg_folder_reset">已恢复默认保存位置</string>
+    <string name="msg_cache_cleared">缓存已清除（释放 %1$s）</string>
+    <string name="msg_history_cleared">下载历史已清空</string>
+    <string name="msg_download_completed">文件 %1$s 下载完成</string>
+    <string name="ytdlp_init_error_title">yt-dlp 初始化失败</string>
+    <string name="ytdlp_init_error_message">无法初始化 yt-dlp 引擎。在解决此问题之前，视频下载可能无法正常工作。</string>
+    <string name="msg_ytdlp_init_success">yt-dlp 引擎初始化成功</string>
+</resources>

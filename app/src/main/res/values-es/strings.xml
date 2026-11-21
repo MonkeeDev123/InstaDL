@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screen titles & Navigation -->
+    <string name="title_download_history">Historial de descargas</string>
+    <string name="tab_download">Descargar</string>
+    <string name="tab_history">Historial</string>
+
+    <!-- Actions & Accessibility -->
+    <string name="action_clear">Limpiar</string>
+    <string name="action_paste">Pegar</string>
+    <string name="action_download">Descargar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="cd_update_ytdlp">Actualizar yt-dlp</string>
+    <string name="cd_clear_input">Borrar campo</string>
+
+    <!-- Download tab -->
+    <string name="download_card_title">Pega un enlace de Instagram</string>
+    <string name="download_card_subtitle">Compatible con Reels, videos y fotos. También puedes enviar enlaces directamente mediante Compartir.</string>
+    <string name="section_active_downloads">Descargas activas</string>
+
+    <!-- History tab -->
+    <string name="history_empty">El historial de descargas está vacío</string>
+
+    <!-- Download statuses -->
+    <string name="status_preparing">Preparando…</string>
+    <string name="status_queued">En cola…</string>
+    <string name="status_downloading">Descargando…</string>
+    <string name="status_downloading_photo">Descargando foto…</string>
+    <string name="status_progress_percent">%1$d%%</string>
+    <string name="status_downloading_percent">Descargando %1$d%%</string>
+    <string name="status_saved_at">Guardado • %1$s</string>
+
+    <!-- Default media titles -->
+    <string name="default_media_title">Contenido de Instagram</string>
+    <string name="default_photo_title">Foto de Instagram %1$d</string>
+
+    <!-- Messages -->
+    <string name="msg_invalid_url">No se encontró un enlace válido</string>
+    <string name="msg_download_queued">Descarga añadida a la cola</string>
+    <string name="msg_updating_ytdlp">Actualizando el motor yt-dlp…</string>
+    <string name="msg_ytdlp_updated">¡yt-dlp se actualizó correctamente!</string>
+    <string name="msg_ytdlp_up_to_date">Ya tienes la última versión de yt-dlp</string>
+    <string name="msg_ytdlp_check_failed">No se pudieron buscar actualizaciones</string>
+    <string name="msg_ytdlp_update_error">Error de actualización: %1$s</string>
+
+    <!-- Errors -->
+    <string name="error_no_network">sin conexión de red</string>
+    <string name="error_open_file">No se pudo abrir el archivo</string>
+    <string name="error_download_generic">Error en la descarga</string>
+    <string name="error_cancelled_by_user">Cancelado por el usuario</string>
+    <string name="error_save_file_gallery">No se pudo guardar el archivo en la galería</string>
+    <string name="error_save_photo_gallery">No se pudo guardar la foto en la galería</string>
+    <string name="error_content_not_found">Contenido no encontrado (la cuenta puede ser privada)</string>
+    <string name="error_unknown_download">Error de descarga desconocido</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Descargas de InstaDL</string>
+    <string name="notif_channel_description">Progreso y estado de las descargas de Instagram</string>
+    <string name="notif_preparing_download">Preparando descarga…</string>
+    <string name="notif_downloading_video">Descargando video: %1$d%%</string>
+    <string name="notif_downloading_video_eta">Descargando video: %1$d%% • ~%2$ds</string>
+    <string name="notif_searching_photo">Buscando foto en la página…</string>
+    <string name="notif_saved_to_gallery">Guardado en la galería</string>
+
+    <!-- Download details dialog -->
+    <string name="details_dialog_title">Detalles de la descarga</string>
+    <string name="details_title">Título</string>
+    <string name="details_description">Descripción</string>
+    <string name="details_file_size">Tamaño del archivo</string>
+    <string name="details_dimensions">Dimensiones</string>
+    <string name="details_duration">Duración</string>
+    <string name="details_saved_path">Guardado en</string>
+    <string name="details_error">Error</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_close">Cerrar</string>
+
+    <!-- Settings -->
+    <string name="tab_settings">Ajustes</string>
+    <string name="title_settings">Ajustes</string>
+    <string name="settings_section_files">Archivos y guardado</string>
+    <string name="settings_section_appearance">Apariencia e idioma</string>
+    <string name="settings_section_notifications">Notificaciones</string>
+    <string name="settings_section_engine">Motor yt-dlp</string>
+    <string name="settings_section_storage">Almacenamiento e historial</string>
+
+    <string name="settings_save_folder">Carpeta de guardado</string>
+    <string name="settings_save_folder_default">Galería predeterminada (Movies/InstaDL, Pictures/InstaDL)</string>
+    <string name="settings_reset_folder">Restablecer carpeta predeterminada</string>
+    <string name="settings_randomize_names">Aleatorizar nombres de archivo</string>
+    <string name="settings_randomize_names_subtitle">Usar un nombre aleatorio en lugar del título original</string>
+
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Predeterminado del sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+
+    <string name="settings_completion_notification">Notificación al completar</string>
+    <string name="settings_completion_notification_subtitle">Mostrar una notificación al guardar un archivo</string>
+
+    <string name="settings_ytdlp_channel">Canal de actualizaciones</string>
+    <string name="settings_ytdlp_channel_stable">Stable</string>
+    <string name="settings_ytdlp_channel_nightly">Nightly</string>
+    <string name="settings_ytdlp_update">Actualizar yt-dlp</string>
+    <string name="settings_ytdlp_update_subtitle">Buscar actualizaciones en el canal seleccionado</string>
+
+    <string name="settings_clear_cache">Limpiar caché temporal</string>
+    <string name="settings_clear_cache_subtitle">En uso: %1$s</string>
+    <string name="settings_clear_history">Borrar todo el historial</string>
+    <string name="settings_clear_history_subtitle">Eliminar todas las entradas del historial (los archivos se conservan)</string>
+    <string name="settings_clear_history_confirm_title">¿Borrar todo el historial?</string>
+    <string name="settings_clear_history_confirm_message">Se eliminarán todas las entradas del historial de descargas. Los archivos descargados permanecerán en tu dispositivo.</string>
+
+    <string name="msg_folder_updated">Carpeta de guardado actualizada</string>
+    <string name="msg_folder_reset">Carpeta restablecida a la predeterminada</string>
+    <string name="msg_cache_cleared">Caché limpiada (%1$s liberados)</string>
+    <string name="msg_history_cleared">Historial de descargas borrado</string>
+    <string name="msg_download_completed">Descarga del archivo %1$s completada</string>
+    <string name="ytdlp_init_error_title">Error de inicialización de yt-dlp</string>
+    <string name="ytdlp_init_error_message">No se pudo inicializar el motor yt-dlp. Es posible que las descargas de video no funcionen hasta resolver el problema.</string>
+    <string name="msg_ytdlp_init_success">Motor yt-dlp inicializado correctamente</string>
+</resources>

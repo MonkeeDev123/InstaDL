@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Base Instagram-inspired sunset gradient -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="28"
+                android:centerY="102"
+                android:gradientRadius="124"
+                android:type="radial">
+                <item android:color="#FFDD55" android:offset="0.0" />
+                <item android:color="#FF9436" android:offset="0.25" />
+                <item android:color="#E1306C" android:offset="0.52" />
+                <item android:color="#962FBF" android:offset="0.78" />
+                <item android:color="#4F5BD5" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft indigo-violet corner glow -->
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="16"
+                android:centerY="10"
+                android:gradientRadius="68"
+                android:type="radial">
+                <item android:color="#CC405DE6" android:offset="0.0" />
+                <item android:color="#4D833AB4" android:offset="0.55" />
+                <item android:color="#00833AB4" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

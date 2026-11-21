@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Screen titles & Navigation -->
+    <string name="title_download_history">История загрузок</string>
+    <string name="tab_download">Скачать</string>
+    <string name="tab_history">История</string>
+
+    <!-- Actions & Accessibility -->
+    <string name="action_clear">Очистить</string>
+    <string name="action_paste">Вставить</string>
+    <string name="action_download">Скачать</string>
+    <string name="action_cancel">Отменить</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_delete">Удалить</string>
+    <string name="cd_update_ytdlp">Обновить yt-dlp</string>
+    <string name="cd_clear_input">Очистить поле</string>
+
+    <!-- Download tab -->
+    <string name="download_card_title">Вставьте ссылку из Instagram</string>
+    <string name="download_card_subtitle">Поддерживаются Reels, видео и фото. Вы также можете отправлять ссылки напрямую через «Поделиться».</string>
+    <string name="section_active_downloads">Активные загрузки</string>
+
+    <!-- History tab -->
+    <string name="history_empty">История загрузок пока пуста</string>
+
+    <!-- Download statuses -->
+    <string name="status_preparing">Подготовка…</string>
+    <string name="status_queued">В очереди…</string>
+    <string name="status_downloading">Скачивание…</string>
+    <string name="status_downloading_photo">Загрузка фото…</string>
+    <string name="status_progress_percent">%1$d%%</string>
+    <string name="status_downloading_percent">Загрузка %1$d%%</string>
+    <string name="status_saved_at">Сохранено • %1$s</string>
+
+    <!-- Default media titles -->
+    <string name="default_media_title">Медиа Instagram</string>
+    <string name="default_photo_title">Фото Instagram %1$d</string>
+
+    <!-- Messages -->
+    <string name="msg_invalid_url">Не найдена корректная ссылка</string>
+    <string name="msg_download_queued">Загрузка добавлена в очередь</string>
+    <string name="msg_updating_ytdlp">Обновление движка yt-dlp…</string>
+    <string name="msg_ytdlp_updated">yt-dlp успешно обновлён!</string>
+    <string name="msg_ytdlp_up_to_date">У вас уже последняя версия yt-dlp</string>
+    <string name="msg_ytdlp_check_failed">Не удалось проверить обновления</string>
+    <string name="msg_ytdlp_update_error">Ошибка обновления: %1$s</string>
+
+    <!-- Errors -->
+    <string name="error_no_network">нет сети</string>
+    <string name="error_open_file">Не удалось открыть файл</string>
+    <string name="error_download_generic">Ошибка загрузки</string>
+    <string name="error_cancelled_by_user">Отменено пользователем</string>
+    <string name="error_save_file_gallery">Не удалось сохранить файл в галерею</string>
+    <string name="error_save_photo_gallery">Не удалось сохранить фото в галерею</string>
+    <string name="error_content_not_found">Контент не найден (возможно, аккаунт закрыт)</string>
+    <string name="error_unknown_download">Неизвестная ошибка загрузки</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Загрузки InstaDL</string>
+    <string name="notif_channel_description">Прогресс и статус скачивания из Instagram</string>
+    <string name="notif_preparing_download">Подготовка к загрузке…</string>
+    <string name="notif_downloading_video">Загрузка видео: %1$d%%</string>
+    <string name="notif_downloading_video_eta">Загрузка видео: %1$d%% • ~%2$d с</string>
+    <string name="notif_searching_photo">Поиск фото на странице…</string>
+    <string name="notif_saved_to_gallery">Сохранено в галерею</string>
+
+    <!-- Download details dialog -->
+    <string name="details_dialog_title">Информация о загрузке</string>
+    <string name="details_title">Название</string>
+    <string name="details_description">Описание</string>
+    <string name="details_file_size">Вес файла</string>
+    <string name="details_dimensions">Размер</string>
+    <string name="details_duration">Длительность</string>
+    <string name="details_saved_path">Путь сохранения</string>
+    <string name="details_error">Описание ошибки</string>
+    <string name="action_open">Открыть</string>
+    <string name="action_close">Закрыть</string>
+
+    <!-- Settings -->
+    <string name="tab_settings">Настройки</string>
+    <string name="title_settings">Настройки</string>
+    <string name="settings_section_files">Файлы и сохранение</string>
+    <string name="settings_section_appearance">Внешний вид и язык</string>
+    <string name="settings_section_notifications">Уведомления</string>
+    <string name="settings_section_engine">Движок yt-dlp</string>
+    <string name="settings_section_storage">Хранилище и история</string>
+
+    <string name="settings_save_folder">Папка сохранения</string>
+    <string name="settings_save_folder_default">Галерея по умолчанию (Movies/InstaDL, Pictures/InstaDL)</string>
+    <string name="settings_reset_folder">Сбросить папку по умолчанию</string>
+    <string name="settings_randomize_names">Рандомизировать имена файлов</string>
+    <string name="settings_randomize_names_subtitle">Использовать случайное имя вместо оригинального названия</string>
+
+    <string name="settings_theme">Тема оформления</string>
+    <string name="settings_theme_system">Как в системе</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_language">Язык приложения</string>
+    <string name="settings_language_system">Как в системе</string>
+
+    <string name="settings_completion_notification">Уведомление о завершении</string>
+    <string name="settings_completion_notification_subtitle">Показывать уведомление после сохранения файла</string>
+
+    <string name="settings_ytdlp_channel">Канал обновлений</string>
+    <string name="settings_ytdlp_channel_stable">Stable (стабильный)</string>
+    <string name="settings_ytdlp_channel_nightly">Nightly (новейший)</string>
+    <string name="settings_ytdlp_update">Обновить yt-dlp</string>
+    <string name="settings_ytdlp_update_subtitle">Проверить обновления по выбранному каналу</string>
+
+    <string name="settings_clear_cache">Очистить временный кэш</string>
+    <string name="settings_clear_cache_subtitle">Занято: %1$s</string>
+    <string name="settings_clear_history">Очистить всю историю</string>
+    <string name="settings_clear_history_subtitle">Удалить все записи из истории (файлы останутся на устройстве)</string>
+    <string name="settings_clear_history_confirm_title">Очистить всю историю?</string>
+    <string name="settings_clear_history_confirm_message">Все записи истории загрузок будут удалены. Скачанные файлы останутся на вашем устройстве.</string>
+
+    <string name="msg_folder_updated">Папка сохранения обновлена</string>
+    <string name="msg_folder_reset">Папка сохранения сброшена по умолчанию</string>
+    <string name="msg_cache_cleared">Кэш очищен (освобождено %1$s)</string>
+    <string name="msg_history_cleared">История загрузок очищена</string>
+    <string name="msg_download_completed">Загрузка файла %1$s завершена</string>
+    <string name="ytdlp_init_error_title">Ошибка инициализации yt-dlp</string>
+    <string name="ytdlp_init_error_message">Не удалось инициализировать движок yt-dlp. Загрузка видео может не работать, пока проблема не будет устранена.</string>
+    <string name="msg_ytdlp_init_success">Движок yt-dlp успешно инициализирован</string>
+</resources>
