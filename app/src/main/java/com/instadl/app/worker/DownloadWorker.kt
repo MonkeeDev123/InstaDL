@@ -30,6 +30,7 @@ import com.instadl.app.data.DownloadStatus
 import com.instadl.app.data.SettingsRepository
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -55,6 +56,8 @@ class DownloadWorker(
                 "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         private const val CRAWLER_USER_AGENT =
             "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+        private const val IG_WEB_APP_ID = "936619743392459"
+        private const val IG_ASBD_ID = "359341"
     }
 
     private data class SavedMedia(
@@ -83,6 +86,18 @@ class DownloadWorker(
         val title: String?,
         val description: String?,
     )
+
+    private data class CrawlerPage(
+        val finalUrl: String,
+        val html: String?,
+    )
+
+    private sealed interface PhotoFallbackOutcome {
+        data class Photo(val result: FallbackPhotoResult) : PhotoFallbackOutcome
+        data class VideoContent(val shortcode: String?) : PhotoFallbackOutcome
+        data class Restricted(val reason: String) : PhotoFallbackOutcome
+        data object NotFound : PhotoFallbackOutcome
+    }
 
     private val dao = DownloadDatabase.get(context).dao()
     private val settingsRepo = SettingsRepository.get(context)
@@ -131,7 +146,10 @@ class DownloadWorker(
             val ytdlpResult = runCatching {
                 val request = YoutubeDLRequest(url).apply {
                     addOption("-o", "${tempDir.absolutePath}/%(title).60s_%(id)s.%(ext)s")
-                    addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
+                    addOption(
+                        "-f",
+                        "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
+                    )
                     addOption("--merge-output-format", "mp4")
                     addOption("--write-info-json")
                     addOption("--no-playlist")
@@ -173,7 +191,8 @@ class DownloadWorker(
             }
 
             if (ytdlpResult.isSuccess && downloadedFiles.isNotEmpty()) {
-                val file = downloadedFiles.first()
+                val file = downloadedFiles.firstOrNull { isVideoFile(it.extension) }
+                    ?: downloadedFiles.first()
                 val isVideo = isVideoFile(file.extension)
                 val fileMeta = extractMediaMetadata(file, isVideo)
                 val cleanTitle = infoJson?.title
@@ -210,6 +229,29 @@ class DownloadWorker(
                 return@withContext Result.success()
             }
 
+            if (isStopped || ytdlpResult.exceptionOrNull() is YoutubeDL.CanceledException) {
+                return@withContext Result.failure()
+            }
+
+            val ytdlpError = InstagramFallbackParser.extractCleanYtDlpError(
+                ytdlpResult.exceptionOrNull()?.localizedMessage
+            )
+
+            // Never fall back to downloading a cover/thumbnail photo for video/reel URLs
+            // or when Instagram explicitly restricted/gated access to the post.
+            if (
+                InstagramFallbackParser.isDefinitelyVideoUrl(url) ||
+                InstagramFallbackParser.isRestrictionOrAuthError(ytdlpError)
+            ) {
+                val restrictionReason = resolveCanonicalShortcode(url)
+                    ?.let(::fetchContentRestrictionReason)
+                throw IllegalStateException(
+                    restrictionReason
+                        ?: ytdlpError
+                        ?: applicationContext.getString(R.string.error_video_download_failed)
+                )
+            }
+
             // Fallback: if yt-dlp found no video (e.g., a regular Instagram photo post)
             notificationManager.notify(
                 notifId,
@@ -222,15 +264,42 @@ class DownloadWorker(
             dao.updateProgress(
                 downloadId,
                 50,
-                DownloadStatus.DOWNLOADING,
-                applicationContext.getString(R.string.status_downloading_photo)
+                DownloadStatus.DOWNLOADING
             )
 
-            val photoResult = downloadInstagramPhotoFallback(url, tempDir)
-                ?: throw IllegalStateException(
-                    ytdlpResult.exceptionOrNull()?.localizedMessage
-                        ?: applicationContext.getString(R.string.error_content_not_found)
+            val photoResult = when (
+                val outcome = downloadInstagramPhotoFallback(
+                    url = url,
+                    tempDir = tempDir,
+                    checkRestriction = !InstagramFallbackParser.isNoVideoInPostError(ytdlpError),
+                    onPhotoDownloadStarted = {
+                        dao.updateProgress(
+                            downloadId,
+                            50,
+                            DownloadStatus.DOWNLOADING,
+                            applicationContext.getString(R.string.status_downloading_photo)
+                        )
+                    }
                 )
+            ) {
+                is PhotoFallbackOutcome.Photo -> outcome.result
+                is PhotoFallbackOutcome.VideoContent -> {
+                    val restrictionReason = outcome.shortcode?.let(::fetchContentRestrictionReason)
+                    throw IllegalStateException(
+                        restrictionReason
+                            ?: ytdlpError
+                            ?: applicationContext.getString(R.string.error_video_download_failed)
+                    )
+                }
+                is PhotoFallbackOutcome.Restricted -> {
+                    throw IllegalStateException(outcome.reason)
+                }
+                PhotoFallbackOutcome.NotFound -> {
+                    throw IllegalStateException(
+                        ytdlpError ?: applicationContext.getString(R.string.error_content_not_found)
+                    )
+                }
+            }
 
             val fileMeta = extractMediaMetadata(photoResult.file, isVideo = false)
             val title = photoResult.title ?: applicationContext.getString(
@@ -264,10 +333,14 @@ class DownloadWorker(
             }
             showSuccessToast(saved.fileName)
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            val message = e.localizedMessage?.take(1000)
-                ?: applicationContext.getString(R.string.error_unknown_download)
-            dao.markFailed(downloadId, message)
+            if (!isStopped) {
+                val message = e.localizedMessage?.take(1000)
+                    ?: applicationContext.getString(R.string.error_unknown_download)
+                dao.markFailed(downloadId, message)
+            }
             Result.failure()
         } finally {
             tempDir.deleteRecursively()
@@ -346,11 +419,9 @@ class DownloadWorker(
         }
     }
 
-    private fun downloadInstagramPhotoFallback(url: String, tempDir: File): FallbackPhotoResult? {
-        // 1. Fetch post page as link-preview crawler so Instagram returns Open Graph tags
-        //    and also resolves /share/p/... redirects to the canonical /p/<shortcode>/ URL.
+    private fun fetchCrawlerPage(url: String): CrawlerPage {
         var finalUrl = url
-        val crawlerHtml = runCatching {
+        val html = runCatching {
             val req = Request.Builder()
                 .url(url)
                 .header("User-Agent", CRAWLER_USER_AGENT)
@@ -361,14 +432,63 @@ class DownloadWorker(
                 if (!resp.isSuccessful) null else resp.body?.string()
             }
         }.getOrNull()
+        return CrawlerPage(finalUrl = finalUrl, html = html)
+    }
 
-        val shortcode = extractShortcode(finalUrl) ?: extractShortcode(url)
-        val pageTitle = crawlerHtml?.let { decodeMetaText(extractMetaTagContent(it, "og:title")) }
-        val pageDescription = crawlerHtml?.let { html ->
-            decodeMetaText(
-                extractMetaTagContent(html, "og:description")
-                    ?: extractMetaTagContent(html, "description")
-            )
+    private fun resolveCanonicalShortcode(url: String): String? {
+        InstagramFallbackParser.extractShortcode(url)?.let { return it }
+        if (!InstagramFallbackParser.isShareUrl(url)) return null
+        val page = fetchCrawlerPage(url)
+        val ogUrl = page.html?.let { InstagramFallbackParser.extractMetaTags(it)["og:url"] }
+        return ogUrl?.let(InstagramFallbackParser::extractShortcode)
+            ?: InstagramFallbackParser.extractShortcode(page.finalUrl)
+    }
+
+    private suspend fun downloadInstagramPhotoFallback(
+        url: String,
+        tempDir: File,
+        checkRestriction: Boolean,
+        onPhotoDownloadStarted: suspend () -> Unit,
+    ): PhotoFallbackOutcome {
+        // 1. Fetch post page as link-preview crawler so Instagram returns Open Graph tags
+        //    and also resolves /share/... redirects to the canonical /p/<shortcode>/ or /reel/<shortcode>/ URL.
+        val page = fetchCrawlerPage(url)
+        val finalUrl = page.finalUrl
+        val crawlerHtml = page.html
+        val metaTags = crawlerHtml?.let(InstagramFallbackParser::extractMetaTags).orEmpty()
+
+        val ogUrl = metaTags["og:url"]
+        val isVideoPost = InstagramFallbackParser.isDefinitelyVideoUrl(finalUrl) ||
+            (ogUrl != null && InstagramFallbackParser.isDefinitelyVideoUrl(ogUrl)) ||
+            (metaTags.isNotEmpty() && InstagramFallbackParser.isVideoMetadata(metaTags))
+        if (isVideoPost) {
+            val videoShortcode = ogUrl?.let(InstagramFallbackParser::extractShortcode)
+                ?: InstagramFallbackParser.extractShortcode(finalUrl)
+                ?: InstagramFallbackParser.extractShortcode(url)
+            return PhotoFallbackOutcome.VideoContent(videoShortcode)
+        }
+
+        val shortcode = ogUrl?.let(InstagramFallbackParser::extractPhotoShortcode)
+            ?: InstagramFallbackParser.extractPhotoShortcode(finalUrl)
+            ?: InstagramFallbackParser.extractPhotoShortcode(url)
+
+        if (checkRestriction && shortcode != null) {
+            val restrictionReason = fetchContentRestrictionReason(shortcode)
+            if (restrictionReason != null) {
+                return PhotoFallbackOutcome.Restricted(restrictionReason)
+            }
+        }
+
+        val pageTitle = decodeMetaText(metaTags["og:title"])
+        val pageDescription = decodeMetaText(
+            metaTags["og:description"] ?: metaTags["description"]
+        )
+        val ogImageUrl = crawlerHtml?.let {
+            InstagramFallbackParser.extractImageUrlFromHtml(it, metaTags)
+        }
+
+        if (shortcode != null || ogImageUrl != null) {
+            onPhotoDownloadStarted()
         }
 
         // 2. Primary: full-resolution uncropped image via Instagram's /p/<shortcode>/media/?size=l
@@ -380,21 +500,45 @@ class DownloadWorker(
             )
         }
         if (fullResFile != null) {
-            return FallbackPhotoResult(
-                file = fullResFile,
-                title = pageTitle,
-                description = pageDescription
+            return PhotoFallbackOutcome.Photo(
+                FallbackPhotoResult(
+                    file = fullResFile,
+                    title = pageTitle,
+                    description = pageDescription
+                )
             )
         }
 
         // 3. Secondary fallback: og:image / twitter:image / display_url from HTML
-        val ogImageUrl = crawlerHtml?.let(::extractImageUrlFromHtml)
-        val fallbackFile = ogImageUrl?.let { downloadImageToFile(it, tempDir) } ?: return null
-        return FallbackPhotoResult(
-            file = fallbackFile,
-            title = pageTitle,
-            description = pageDescription
+        val fallbackFile = ogImageUrl?.let { downloadImageToFile(it, tempDir) }
+            ?: return PhotoFallbackOutcome.NotFound
+        return PhotoFallbackOutcome.Photo(
+            FallbackPhotoResult(
+                file = fallbackFile,
+                title = pageTitle,
+                description = pageDescription
+            )
         )
+    }
+
+    private fun fetchContentRestrictionReason(shortcode: String): String? {
+        val mediaId = InstagramFallbackParser.shortcodeToMediaId(shortcode) ?: return null
+        return runCatching {
+            val req = Request.Builder()
+                .url("https://www.instagram.com/api/v1/web/get_ruling_for_content/?content_type=MEDIA&target_id=$mediaId")
+                .header("User-Agent", MOBILE_USER_AGENT)
+                .header("X-IG-App-ID", IG_WEB_APP_ID)
+                .header("X-ASBD-ID", IG_ASBD_ID)
+                .header("X-IG-WWW-Claim", "0")
+                .header("Origin", "https://www.instagram.com")
+                .header("Accept", "*/*")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val body = resp.body?.string() ?: return@use null
+                InstagramFallbackParser.parseRestrictionReason(body)
+            }
+        }.getOrNull()
     }
 
     private fun downloadImageToFile(
@@ -430,57 +574,12 @@ class DownloadWorker(
         }.getOrNull()
     }
 
-    private fun extractShortcode(url: String): String? {
-        val regex = Regex(
-            """instagram\.com/(?:(?!share/)[^/?#]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)""",
-            RegexOption.IGNORE_CASE
-        )
-        return regex.find(url)?.groupValues?.getOrNull(1)
-    }
-
-    private fun extractMetaTagContent(html: String, key: String): String? {
-        val metaTagRegex = Regex("""<meta\b[^>]*>""", RegexOption.IGNORE_CASE)
-        val attrRegex = Regex("""([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
-        for (match in metaTagRegex.findAll(html)) {
-            val attrs = mutableMapOf<String, String>()
-            for (attr in attrRegex.findAll(match.value)) {
-                val name = attr.groupValues[1].lowercase()
-                val value = attr.groupValues[2].ifEmpty { attr.groupValues[3] }
-                attrs[name] = value
-            }
-            if (attrs["property"]?.equals(key, ignoreCase = true) == true ||
-                attrs["name"]?.equals(key, ignoreCase = true) == true
-            ) {
-                val content = attrs["content"]
-                if (!content.isNullOrBlank()) return content
-            }
-        }
-        return null
-    }
-
     private fun decodeMetaText(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
         return HtmlCompat.fromHtml(raw, HtmlCompat.FROM_HTML_MODE_LEGACY)
             .toString()
             .trim()
             .ifBlank { null }
-    }
-
-    private fun extractImageUrlFromHtml(html: String): String? {
-        val rawCandidates = listOfNotNull(
-            extractMetaTagContent(html, "og:image"),
-            extractMetaTagContent(html, "twitter:image"),
-            Regex(""""display_url"\s*:\s*"([^"]+)"""").find(html)?.groupValues?.getOrNull(1)
-        )
-        for (raw in rawCandidates) {
-            val cleaned = raw
-                .replace("&amp;", "&")
-                .replace("\\u0026", "&")
-                .replace("\\/", "/")
-                .trim()
-            if (cleaned.startsWith("http")) return cleaned
-        }
-        return null
     }
 
     private fun saveDownloadedFile(

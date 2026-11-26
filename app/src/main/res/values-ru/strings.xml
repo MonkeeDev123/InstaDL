@@ -53,6 +53,7 @@
     <string name="error_save_file_gallery">Не удалось сохранить файл в галерею</string>
     <string name="error_save_photo_gallery">Не удалось сохранить фото в галерею</string>
     <string name="error_content_not_found">Контент не найден (возможно, аккаунт закрыт)</string>
+    <string name="error_video_download_failed">Не удалось скачать видео (возможно, пост закрыт, имеет возрастные ограничения или требует входа в аккаунт)</string>
     <string name="error_unknown_download">Неизвестная ошибка загрузки</string>
 
     <!-- Notifications -->
@@ -67,6 +68,9 @@
     <!-- Download details dialog -->
     <string name="details_dialog_title">Информация о загрузке</string>
     <string name="details_title">Название</string>
+    <string name="details_url">Ссылка</string>
+    <string name="cd_copy_link">Копировать ссылку</string>
+    <string name="msg_link_copied">Ссылка скопирована</string>
     <string name="details_description">Описание</string>
     <string name="details_file_size">Вес файла</string>
     <string name="details_dimensions">Размер</string>

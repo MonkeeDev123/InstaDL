@@ -53,6 +53,7 @@
     <string name="error_save_file_gallery">No se pudo guardar el archivo en la galería</string>
     <string name="error_save_photo_gallery">No se pudo guardar la foto en la galería</string>
     <string name="error_content_not_found">Contenido no encontrado (la cuenta puede ser privada)</string>
+    <string name="error_video_download_failed">No se pudo descargar el video (la publicación puede ser privada, tener restricción de edad o requerir inicio de sesión)</string>
     <string name="error_unknown_download">Error de descarga desconocido</string>
 
     <!-- Notifications -->
@@ -67,6 +68,9 @@
     <!-- Download details dialog -->
     <string name="details_dialog_title">Detalles de la descarga</string>
     <string name="details_title">Título</string>
+    <string name="details_url">Enlace</string>
+    <string name="cd_copy_link">Copiar enlace</string>
+    <string name="msg_link_copied">Enlace copiado</string>
     <string name="details_description">Descripción</string>
     <string name="details_file_size">Tamaño del archivo</string>
     <string name="details_dimensions">Dimensiones</string>

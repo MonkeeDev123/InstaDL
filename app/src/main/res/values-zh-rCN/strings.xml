@@ -53,6 +53,7 @@
     <string name="error_save_file_gallery">无法将文件保存到相册</string>
     <string name="error_save_photo_gallery">无法将照片保存到相册</string>
     <string name="error_content_not_found">未找到内容（账号可能为私密）</string>
+    <string name="error_video_download_failed">无法下载视频（帖子可能为私密、受年龄限制或需要登录）</string>
     <string name="error_unknown_download">未知下载错误</string>
 
     <!-- Notifications -->
@@ -67,6 +68,9 @@
     <!-- Download details dialog -->
     <string name="details_dialog_title">下载详情</string>
     <string name="details_title">名称</string>
+    <string name="details_url">链接</string>
+    <string name="cd_copy_link">复制链接</string>
+    <string name="msg_link_copied">链接已复制</string>
     <string name="details_description">描述</string>
     <string name="details_file_size">文件大小</string>
     <string name="details_dimensions">分辨率</string>

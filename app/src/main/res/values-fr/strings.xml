@@ -53,6 +53,7 @@
     <string name="error_save_file_gallery">Impossible d\'enregistrer le fichier dans la galerie</string>
     <string name="error_save_photo_gallery">Impossible d\'enregistrer la photo dans la galerie</string>
     <string name="error_content_not_found">Contenu introuvable (le compte est peut-être privé)</string>
+    <string name="error_video_download_failed">Impossible de télécharger la vidéo (la publication est peut-être privée, soumise à une limite d\'âge ou nécessite une connexion)</string>
     <string name="error_unknown_download">Erreur de téléchargement inconnue</string>
 
     <!-- Notifications -->
@@ -67,6 +68,9 @@
     <!-- Download details dialog -->
     <string name="details_dialog_title">Détails du téléchargement</string>
     <string name="details_title">Titre</string>
+    <string name="details_url">Lien</string>
+    <string name="cd_copy_link">Copier le lien</string>
+    <string name="msg_link_copied">Lien copié</string>
     <string name="details_description">Description</string>
     <string name="details_file_size">Taille du fichier</string>
     <string name="details_dimensions">Dimensions</string>
