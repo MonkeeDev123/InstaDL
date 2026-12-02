@@ -32,7 +32,11 @@ import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -50,6 +54,17 @@ class DownloadWorker(
     companion object {
         const val KEY_DOWNLOAD_ID = "download_id"
         const val KEY_URL = "url"
+        const val KEY_ITEM_INDEX = "item_index"
+        const val KEY_TOTAL_ITEMS = "total_items"
+        const val KEY_DIRECT_MEDIA_URL = "direct_media_url"
+        const val KEY_MEDIA_TYPE_KNOWN = "media_type_known"
+        const val KEY_IS_VIDEO = "is_video"
+        const val KEY_VIDEO_ORDINAL = "video_ordinal"
+        const val KEY_YTDLP_PLAYLIST_INDEX = "ytdlp_playlist_index"
+        const val KEY_HAS_AUDIO = "has_audio"
+        const val KEY_POST_TITLE = "post_title"
+        const val KEY_POST_DESCRIPTION = "post_description"
+
         private const val CHANNEL_ID = "instadl_downloads"
         private const val MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 " +
@@ -58,6 +73,8 @@ class DownloadWorker(
             "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
         private const val IG_WEB_APP_ID = "936619743392459"
         private const val IG_ASBD_ID = "359341"
+
+        private val downloadSemaphore = Semaphore(2)
     }
 
     private data class SavedMedia(
@@ -92,6 +109,24 @@ class DownloadWorker(
         val html: String?,
     )
 
+    private data class TargetedSlide(
+        val itemIndex: Int,
+        val totalItems: Int,
+        val isVideo: Boolean,
+        val directMediaUrl: String?,
+        val videoOrdinal: Int?,
+        val ytDlpPlaylistIndex: Int?,
+        val hasAudio: Boolean?,
+        val postTitle: String?,
+        val postDescription: String?,
+    )
+
+    private data class YtDlpExecutionOutcome(
+        val file: File?,
+        val infoJson: ParsedInfoJson?,
+        val error: Throwable?,
+    )
+
     private sealed interface PhotoFallbackOutcome {
         data class Photo(val result: FallbackPhotoResult) : PhotoFallbackOutcome
         data class VideoContent(val shortcode: String?) : PhotoFallbackOutcome
@@ -115,6 +150,13 @@ class DownloadWorker(
         val url = inputData.getString(KEY_URL)?.trim().orEmpty()
         if (downloadId == -1L || url.isEmpty()) return@withContext Result.failure()
 
+        downloadSemaphore.withPermit {
+            if (isStopped) return@withPermit Result.failure()
+            executeDownload(downloadId, url)
+        }
+    }
+
+    private suspend fun executeDownload(downloadId: Long, url: String): Result {
         ensureChannel()
         val notifId = (downloadId % Int.MAX_VALUE).toInt().coerceAtLeast(100)
         setForeground(
@@ -138,103 +180,60 @@ class DownloadWorker(
         }
 
         try {
+            val processId = "dl_$downloadId"
+            val targetedSlide = resolveTargetedSlide(url)
+
+            if (targetedSlide != null) {
+                return executeTargetedSlideDownload(
+                    downloadId = downloadId,
+                    url = url,
+                    slide = targetedSlide,
+                    tempDir = tempDir,
+                    notifId = notifId,
+                    processId = processId,
+                )
+            }
+
             InstaApp.ensureEngineInitialized(applicationContext)
 
-            val processId = "dl_$downloadId"
-            var lastUpdate = 0L
+            val ytdlpOutcome = executeYtDlp(
+                url = url,
+                tempDir = tempDir,
+                processId = processId,
+                downloadId = downloadId,
+                notifId = notifId,
+                playlistItem = null,
+            )
 
-            val ytdlpResult = runCatching {
-                val request = YoutubeDLRequest(url).apply {
-                    addOption("-o", "${tempDir.absolutePath}/%(title).60s_%(id)s.%(ext)s")
-                    addOption(
-                        "-f",
-                        "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
-                    )
-                    addOption("--merge-output-format", "mp4")
-                    addOption("--write-info-json")
-                    addOption("--no-playlist")
-                }
-
-                YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, _ ->
-                    val pct = progress.toInt().coerceIn(0, 99)
-                    val now = System.currentTimeMillis()
-                    if (now - lastUpdate > 450L) {
-                        lastUpdate = now
-                        val progressText = if (etaInSeconds > 0) {
-                            applicationContext.getString(
-                                R.string.notif_downloading_video_eta,
-                                pct,
-                                etaInSeconds
-                            )
-                        } else {
-                            applicationContext.getString(R.string.notif_downloading_video, pct)
-                        }
-                        notificationManager.notify(
-                            notifId,
-                            buildProgressNotification(progressText, pct, false)
-                        )
-                        runBlocking {
-                            dao.updateProgress(downloadId, pct, DownloadStatus.DOWNLOADING)
-                        }
-                    }
-                }
-            }
-
-            val allFiles = tempDir.listFiles()?.filter { it.isFile }.orEmpty()
-            val infoJson = allFiles
-                .firstOrNull { it.name.endsWith(".info.json") }
-                ?.let { parseInfoJson(it) }
-            val downloadedFiles = allFiles.filter {
-                !it.name.endsWith(".part") &&
-                    !it.name.endsWith(".ytdl") &&
-                    !it.name.endsWith(".info.json")
-            }
-
-            if (ytdlpResult.isSuccess && downloadedFiles.isNotEmpty()) {
-                val file = downloadedFiles.firstOrNull { isVideoFile(it.extension) }
-                    ?: downloadedFiles.first()
+            if (ytdlpOutcome.file != null) {
+                val file = ytdlpOutcome.file
+                val infoJson = ytdlpOutcome.infoJson
                 val isVideo = isVideoFile(file.extension)
-                val fileMeta = extractMediaMetadata(file, isVideo)
                 val cleanTitle = infoJson?.title
                     ?: file.nameWithoutExtension.ifBlank {
                         applicationContext.getString(R.string.default_media_title)
                     }
-                val settings = settingsRepo.current
-                val saved = saveDownloadedFile(
-                    sourceFile = file,
+                completeDownloadWithFile(
+                    downloadId = downloadId,
+                    notifId = notifId,
+                    file = file,
                     isVideo = isVideo,
-                    preferredName = infoJson?.title ?: file.nameWithoutExtension,
-                    settings = settings,
-                ) ?: throw IllegalStateException(
-                    applicationContext.getString(R.string.error_save_file_gallery)
-                )
-
-                dao.markCompleted(
-                    id = downloadId,
-                    title = cleanTitle,
+                    displayTitle = cleanTitle,
+                    preferredFileName = infoJson?.title ?: file.nameWithoutExtension,
                     description = infoJson?.description,
-                    mediaUri = saved.uri.toString(),
-                    savedPath = saved.displayPath,
-                    fileSizeBytes = fileMeta.fileSizeBytes,
-                    width = fileMeta.width ?: infoJson?.width,
-                    height = fileMeta.height ?: infoJson?.height,
-                    durationMs = if (isVideo) fileMeta.durationMs ?: infoJson?.durationMs else null,
-                    isVideo = isVideo
+                    fallbackWidth = infoJson?.width,
+                    fallbackHeight = infoJson?.height,
+                    fallbackDurationMs = infoJson?.durationMs,
                 )
-                if (settings.showCompletionNotification) {
-                    showCompletedNotification(notifId + 10000, cleanTitle, saved.uri, isVideo)
-                }
-
-                showSuccessToast(saved.fileName)
-                return@withContext Result.success()
+                return Result.success()
             }
 
-            if (isStopped || ytdlpResult.exceptionOrNull() is YoutubeDL.CanceledException) {
-                return@withContext Result.failure()
+            if (isStopped || ytdlpOutcome.error is YoutubeDL.CanceledException) {
+                return Result.failure()
             }
 
             val ytdlpError = InstagramFallbackParser.extractCleanYtDlpError(
-                ytdlpResult.exceptionOrNull()?.localizedMessage
+                ytdlpOutcome.error?.localizedMessage
             )
 
             // Never fall back to downloading a cover/thumbnail photo for video/reel URLs
@@ -301,38 +300,21 @@ class DownloadWorker(
                 }
             }
 
-            val fileMeta = extractMediaMetadata(photoResult.file, isVideo = false)
             val title = photoResult.title ?: applicationContext.getString(
                 R.string.default_photo_title,
                 System.currentTimeMillis() / 1000
             )
-            val settings = settingsRepo.current
-            val saved = saveDownloadedFile(
-                sourceFile = photoResult.file,
+            completeDownloadWithFile(
+                downloadId = downloadId,
+                notifId = notifId,
+                file = photoResult.file,
                 isVideo = false,
-                preferredName = photoResult.title,
-                settings = settings,
-            ) ?: throw IllegalStateException(
-                applicationContext.getString(R.string.error_save_photo_gallery)
-            )
-
-            dao.markCompleted(
-                id = downloadId,
-                title = title,
+                displayTitle = title,
+                preferredFileName = photoResult.title,
                 description = photoResult.description,
-                mediaUri = saved.uri.toString(),
-                savedPath = saved.displayPath,
-                fileSizeBytes = fileMeta.fileSizeBytes,
-                width = fileMeta.width,
-                height = fileMeta.height,
-                durationMs = null,
-                isVideo = false
+                saveErrorResId = R.string.error_save_photo_gallery,
             )
-            if (settings.showCompletionNotification) {
-                showCompletedNotification(notifId + 10000, title, saved.uri, isVideo = false)
-            }
-            showSuccessToast(saved.fileName)
-            Result.success()
+            return Result.success()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -341,10 +323,456 @@ class DownloadWorker(
                     ?: applicationContext.getString(R.string.error_unknown_download)
                 dao.markFailed(downloadId, message)
             }
-            Result.failure()
+            return Result.failure()
         } finally {
             tempDir.deleteRecursively()
         }
+    }
+
+    private suspend fun resolveTargetedSlide(url: String): TargetedSlide? {
+        val inputIndex = inputData.getInt(KEY_ITEM_INDEX, -1).takeIf { it > 0 }
+        val totalItems = inputData.getInt(KEY_TOTAL_ITEMS, 1).coerceAtLeast(1)
+        val mediaTypeKnown = inputData.getBoolean(KEY_MEDIA_TYPE_KNOWN, false)
+
+        if (mediaTypeKnown) {
+            val hasAudioInt = inputData.getInt(KEY_HAS_AUDIO, -1)
+            return TargetedSlide(
+                itemIndex = inputIndex ?: 1,
+                totalItems = totalItems,
+                isVideo = inputData.getBoolean(KEY_IS_VIDEO, false),
+                directMediaUrl = inputData.getString(KEY_DIRECT_MEDIA_URL)?.takeIf { it.isNotBlank() },
+                videoOrdinal = inputData.getInt(KEY_VIDEO_ORDINAL, -1).takeIf { it > 0 },
+                ytDlpPlaylistIndex = inputData.getInt(KEY_YTDLP_PLAYLIST_INDEX, -1).takeIf { it > 0 },
+                hasAudio = when (hasAudioInt) {
+                    1 -> true
+                    0 -> false
+                    else -> null
+                },
+                postTitle = inputData.getString(KEY_POST_TITLE)?.takeIf { it.isNotBlank() },
+                postDescription = inputData.getString(KEY_POST_DESCRIPTION)?.takeIf { it.isNotBlank() },
+            )
+        }
+
+        val urlIndex = inputIndex ?: InstagramCarouselParser.extractImgIndex(url) ?: return null
+        if (!InstagramCarouselParser.isPossibleCarouselPostUrl(url)) return null
+
+        val postInfo = InstagramPostResolver.inspectPost(
+            context = applicationContext,
+            rawUrl = url,
+            allowYtDlpFallback = false,
+        ) ?: return null
+
+        if (postInfo.items.isEmpty()) return null
+        val item = postInfo.items.getOrNull(urlIndex - 1) ?: return null
+        return TargetedSlide(
+            itemIndex = item.index,
+            totalItems = postInfo.items.size,
+            isVideo = item.isVideo,
+            directMediaUrl = item.mediaUrl,
+            videoOrdinal = item.videoOrdinal,
+            ytDlpPlaylistIndex = item.ytDlpPlaylistIndex,
+            hasAudio = item.hasAudio,
+            postTitle = postInfo.title,
+            postDescription = postInfo.description,
+        )
+    }
+
+    private suspend fun executeTargetedSlideDownload(
+        downloadId: Long,
+        url: String,
+        slide: TargetedSlide,
+        tempDir: File,
+        notifId: Int,
+        processId: String,
+    ): Result {
+        val baseTitle = slide.postTitle?.trim()?.ifBlank { null }
+        val displayTitle = if (slide.totalItems > 1) {
+            if (baseTitle != null) {
+                "$baseTitle (${slide.itemIndex}/${slide.totalItems})"
+            } else {
+                applicationContext.getString(
+                    R.string.default_carousel_item_title,
+                    slide.itemIndex,
+                    slide.totalItems
+                )
+            }
+        } else {
+            baseTitle ?: if (slide.isVideo) {
+                applicationContext.getString(R.string.default_media_title)
+            } else {
+                applicationContext.getString(
+                    R.string.default_photo_title,
+                    System.currentTimeMillis() / 1000
+                )
+            }
+        }
+        val preferredFileName = if (slide.totalItems > 1) {
+            if (baseTitle != null) "$baseTitle - ${slide.itemIndex}" else "InstaDL_${slide.itemIndex}"
+        } else {
+            baseTitle
+        }
+
+        val referer = resolveCanonicalShortcode(url)
+            ?.let { "https://www.instagram.com/p/$it/" }
+            ?: "https://www.instagram.com/"
+
+        if (!slide.isVideo) {
+            dao.updateProgress(
+                downloadId,
+                25,
+                DownloadStatus.DOWNLOADING,
+                displayTitle
+            )
+            notificationManager.notify(
+                notifId,
+                buildProgressNotification(
+                    applicationContext.getString(R.string.status_downloading_photo),
+                    25,
+                    true
+                )
+            )
+
+            var photoFile = slide.directMediaUrl?.let { mediaUrl ->
+                downloadImageToFile(mediaUrl, tempDir, referer)
+            }
+            if (photoFile == null) {
+                val refreshed = InstagramPostResolver.inspectPost(
+                    context = applicationContext,
+                    rawUrl = url,
+                    allowYtDlpFallback = false,
+                )
+                val refreshedItem = refreshed?.items?.getOrNull(slide.itemIndex - 1)
+                photoFile = refreshedItem?.mediaUrl?.let { mediaUrl ->
+                    downloadImageToFile(mediaUrl, tempDir, referer)
+                }
+            }
+            if (photoFile == null && slide.itemIndex == 1) {
+                val fallbackOutcome = downloadInstagramPhotoFallback(
+                    url = url,
+                    tempDir = tempDir,
+                    checkRestriction = true,
+                    onPhotoDownloadStarted = {}
+                )
+                if (fallbackOutcome is PhotoFallbackOutcome.Photo) {
+                    photoFile = fallbackOutcome.result.file
+                } else if (fallbackOutcome is PhotoFallbackOutcome.Restricted) {
+                    throw IllegalStateException(fallbackOutcome.reason)
+                }
+            }
+
+            val resolvedFile = photoFile ?: throw IllegalStateException(
+                applicationContext.getString(R.string.error_content_not_found)
+            )
+
+            completeDownloadWithFile(
+                downloadId = downloadId,
+                notifId = notifId,
+                file = resolvedFile,
+                isVideo = false,
+                displayTitle = displayTitle,
+                preferredFileName = preferredFileName,
+                description = slide.postDescription,
+                saveErrorResId = R.string.error_save_photo_gallery,
+            )
+            return Result.success()
+        }
+
+        // Video slide inside a carousel
+        dao.updateProgress(
+            downloadId,
+            5,
+            DownloadStatus.DOWNLOADING,
+            displayTitle
+        )
+
+        var lastYtDlpError: String? = null
+        var ytDlpAttemptedIndex: Int? = null
+
+        val unambiguousPlaylistIdx = slide.ytDlpPlaylistIndex
+            ?: if (slide.videoOrdinal != null && slide.videoOrdinal == slide.itemIndex && slide.totalItems > 1) {
+                slide.itemIndex
+            } else {
+                null
+            }
+
+        if (unambiguousPlaylistIdx != null) {
+            ytDlpAttemptedIndex = unambiguousPlaylistIdx
+            val outcome = runYtDlpSlideAttempt(
+                url = url,
+                tempDir = tempDir,
+                processId = processId,
+                downloadId = downloadId,
+                notifId = notifId,
+                playlistItem = unambiguousPlaylistIdx,
+            )
+            if (outcome.file != null) {
+                completeDownloadWithFile(
+                    downloadId = downloadId,
+                    notifId = notifId,
+                    file = outcome.file,
+                    isVideo = isVideoFile(outcome.file.extension),
+                    displayTitle = displayTitle,
+                    preferredFileName = preferredFileName,
+                    description = slide.postDescription ?: outcome.infoJson?.description,
+                    fallbackWidth = outcome.infoJson?.width,
+                    fallbackHeight = outcome.infoJson?.height,
+                    fallbackDurationMs = outcome.infoJson?.durationMs,
+                )
+                return Result.success()
+            }
+            if (isStopped || outcome.error is YoutubeDL.CanceledException) {
+                return Result.failure()
+            }
+            lastYtDlpError = InstagramFallbackParser.extractCleanYtDlpError(outcome.error?.localizedMessage)
+        }
+
+        val initialVideoUrl = slide.directMediaUrl
+        var directFile = initialVideoUrl?.let { videoUrl ->
+            downloadVideoToFile(videoUrl, tempDir, referer, downloadId, notifId)
+        }
+        if (directFile == null && !isStopped) {
+            val refreshed = InstagramPostResolver.inspectPost(
+                context = applicationContext,
+                rawUrl = url,
+                allowYtDlpFallback = false,
+            )
+            val refreshedItem = refreshed?.items?.getOrNull(slide.itemIndex - 1)
+            val refreshedUrl = refreshedItem?.mediaUrl
+            if (!refreshedUrl.isNullOrBlank() && refreshedUrl != initialVideoUrl) {
+                directFile = downloadVideoToFile(refreshedUrl, tempDir, referer, downloadId, notifId)
+            }
+        }
+
+        if (isStopped) return Result.failure()
+
+        // If the direct progressive video lacks audio when audio is expected, try yt-dlp to mux audio
+        if (directFile != null && slide.hasAudio != false && !hasAudioTrack(directFile)) {
+            val candidateIndices = listOfNotNull(slide.videoOrdinal, slide.itemIndex)
+                .distinct()
+                .filter { it != ytDlpAttemptedIndex }
+            for (idx in candidateIndices) {
+                val ytDir = File(tempDir, "yt_$idx").apply { mkdirs() }
+                val outcome = runYtDlpSlideAttempt(
+                    url = url,
+                    tempDir = ytDir,
+                    processId = processId,
+                    downloadId = downloadId,
+                    notifId = notifId,
+                    playlistItem = idx,
+                )
+                if (outcome.file != null && hasAudioTrack(outcome.file)) {
+                    completeDownloadWithFile(
+                        downloadId = downloadId,
+                        notifId = notifId,
+                        file = outcome.file,
+                        isVideo = true,
+                        displayTitle = displayTitle,
+                        preferredFileName = preferredFileName,
+                        description = slide.postDescription ?: outcome.infoJson?.description,
+                        fallbackWidth = outcome.infoJson?.width,
+                        fallbackHeight = outcome.infoJson?.height,
+                        fallbackDurationMs = outcome.infoJson?.durationMs,
+                    )
+                    return Result.success()
+                }
+                if (isStopped || outcome.error is YoutubeDL.CanceledException) {
+                    return Result.failure()
+                }
+            }
+        }
+
+        if (directFile != null) {
+            completeDownloadWithFile(
+                downloadId = downloadId,
+                notifId = notifId,
+                file = directFile,
+                isVideo = true,
+                displayTitle = displayTitle,
+                preferredFileName = preferredFileName,
+                description = slide.postDescription,
+            )
+            return Result.success()
+        }
+
+        // Last resort for video slide without direct URL: try yt-dlp by videoOrdinal / itemIndex
+        val fallbackIndices = listOfNotNull(slide.videoOrdinal, slide.itemIndex)
+            .distinct()
+            .filter { it != ytDlpAttemptedIndex }
+        for (idx in fallbackIndices) {
+            val ytDir = File(tempDir, "yt_fb_$idx").apply { mkdirs() }
+            val outcome = runYtDlpSlideAttempt(
+                url = url,
+                tempDir = ytDir,
+                processId = processId,
+                downloadId = downloadId,
+                notifId = notifId,
+                playlistItem = idx,
+            )
+            if (outcome.file != null) {
+                completeDownloadWithFile(
+                    downloadId = downloadId,
+                    notifId = notifId,
+                    file = outcome.file,
+                    isVideo = isVideoFile(outcome.file.extension),
+                    displayTitle = displayTitle,
+                    preferredFileName = preferredFileName,
+                    description = slide.postDescription ?: outcome.infoJson?.description,
+                    fallbackWidth = outcome.infoJson?.width,
+                    fallbackHeight = outcome.infoJson?.height,
+                    fallbackDurationMs = outcome.infoJson?.durationMs,
+                )
+                return Result.success()
+            }
+            if (isStopped || outcome.error is YoutubeDL.CanceledException) {
+                return Result.failure()
+            }
+            lastYtDlpError = InstagramFallbackParser.extractCleanYtDlpError(outcome.error?.localizedMessage)
+                ?: lastYtDlpError
+        }
+
+        val restrictionReason = resolveCanonicalShortcode(url)
+            ?.let(::fetchContentRestrictionReason)
+        throw IllegalStateException(
+            restrictionReason
+                ?: lastYtDlpError
+                ?: applicationContext.getString(R.string.error_video_download_failed)
+        )
+    }
+
+    private suspend fun runYtDlpSlideAttempt(
+        url: String,
+        tempDir: File,
+        processId: String,
+        downloadId: Long,
+        notifId: Int,
+        playlistItem: Int,
+    ): YtDlpExecutionOutcome {
+        return runCatching {
+            InstaApp.ensureEngineInitialized(applicationContext)
+            executeYtDlp(
+                url = url,
+                tempDir = tempDir,
+                processId = processId,
+                downloadId = downloadId,
+                notifId = notifId,
+                playlistItem = playlistItem,
+            )
+        }.getOrElse { err ->
+            if (err is CancellationException) throw err
+            YtDlpExecutionOutcome(file = null, infoJson = null, error = err)
+        }
+    }
+
+    private suspend fun executeYtDlp(
+        url: String,
+        tempDir: File,
+        processId: String,
+        downloadId: Long,
+        notifId: Int,
+        playlistItem: Int?,
+    ): YtDlpExecutionOutcome = InstaApp.withYtDlpLock {
+        var lastUpdate = 0L
+        val ytdlpResult = runCatching {
+            val request = YoutubeDLRequest(url).apply {
+                addOption("-o", "${tempDir.absolutePath}/%(title).60s_%(id)s.%(ext)s")
+                addOption(
+                    "-f",
+                    "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
+                )
+                addOption("--merge-output-format", "mp4")
+                addOption("--write-info-json")
+                if (playlistItem != null && playlistItem > 0) {
+                    addOption("--playlist-items", playlistItem.toString())
+                } else {
+                    addOption("--no-playlist")
+                }
+            }
+
+            YoutubeDL.getInstance().execute(request, processId) { progress, etaInSeconds, _ ->
+                val pct = progress.toInt().coerceIn(0, 99)
+                val now = System.currentTimeMillis()
+                if (now - lastUpdate > 450L) {
+                    lastUpdate = now
+                    val progressText = if (etaInSeconds > 0) {
+                        applicationContext.getString(
+                            R.string.notif_downloading_video_eta,
+                            pct,
+                            etaInSeconds
+                        )
+                    } else {
+                        applicationContext.getString(R.string.notif_downloading_video, pct)
+                    }
+                    notificationManager.notify(
+                        notifId,
+                        buildProgressNotification(progressText, pct, false)
+                    )
+                    runBlocking {
+                        dao.updateProgress(downloadId, pct, DownloadStatus.DOWNLOADING)
+                    }
+                }
+            }
+        }
+
+        val allFiles = tempDir.listFiles()?.filter { it.isFile }.orEmpty()
+        val infoJson = allFiles
+            .firstOrNull { it.name.endsWith(".info.json") }
+            ?.let { parseInfoJson(it) }
+        val downloadedFiles = allFiles.filter {
+            !it.name.endsWith(".part") &&
+                !it.name.endsWith(".ytdl") &&
+                !it.name.endsWith(".info.json")
+        }
+
+        val file = if (ytdlpResult.isSuccess && downloadedFiles.isNotEmpty()) {
+            downloadedFiles.firstOrNull { isVideoFile(it.extension) } ?: downloadedFiles.first()
+        } else {
+            null
+        }
+        YtDlpExecutionOutcome(
+            file = file,
+            infoJson = infoJson,
+            error = ytdlpResult.exceptionOrNull(),
+        )
+    }
+
+    private suspend fun completeDownloadWithFile(
+        downloadId: Long,
+        notifId: Int,
+        file: File,
+        isVideo: Boolean,
+        displayTitle: String,
+        preferredFileName: String?,
+        description: String?,
+        fallbackWidth: Int? = null,
+        fallbackHeight: Int? = null,
+        fallbackDurationMs: Long? = null,
+        saveErrorResId: Int = R.string.error_save_file_gallery,
+    ) {
+        val fileMeta = extractMediaMetadata(file, isVideo)
+        val settings = settingsRepo.current
+        val saved = saveDownloadedFile(
+            sourceFile = file,
+            isVideo = isVideo,
+            preferredName = preferredFileName,
+            settings = settings,
+        ) ?: throw IllegalStateException(applicationContext.getString(saveErrorResId))
+
+        dao.markCompleted(
+            id = downloadId,
+            title = displayTitle,
+            description = description,
+            mediaUri = saved.uri.toString(),
+            savedPath = saved.displayPath,
+            fileSizeBytes = fileMeta.fileSizeBytes,
+            width = fileMeta.width ?: fallbackWidth,
+            height = fileMeta.height ?: fallbackHeight,
+            durationMs = if (isVideo) fileMeta.durationMs ?: fallbackDurationMs else null,
+            isVideo = isVideo
+        )
+        if (settings.showCompletionNotification) {
+            showCompletedNotification(notifId + 10000, displayTitle, saved.uri, isVideo)
+        }
+        showSuccessToast(saved.fileName)
     }
 
     private fun parseInfoJson(file: File): ParsedInfoJson? = runCatching {
@@ -572,6 +1000,100 @@ class DownloadWorker(
                 }
             }
         }.getOrNull()
+    }
+
+    private suspend fun downloadVideoToFile(
+        videoUrl: String,
+        tempDir: File,
+        referer: String?,
+        downloadId: Long,
+        notifId: Int,
+    ): File? {
+        val reqBuilder = Request.Builder()
+            .url(videoUrl)
+            .header("User-Agent", MOBILE_USER_AGENT)
+            .header("Accept", "*/*")
+        if (!referer.isNullOrBlank()) {
+            reqBuilder.header("Referer", referer)
+        }
+
+        return try {
+            httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val contentType = resp.header("Content-Type").orEmpty().lowercase()
+                if (contentType.startsWith("text/") || contentType.contains("html") || contentType.contains("json")) {
+                    return@use null
+                }
+                val body = resp.body ?: return@use null
+                val contentLength = body.contentLength()
+                val ext = when {
+                    contentType.contains("webm") -> "webm"
+                    contentType.contains("quicktime") -> "mov"
+                    else -> "mp4"
+                }
+                val outFile = File(tempDir, "insta_video_${System.currentTimeMillis()}.$ext")
+                var totalRead = 0L
+                var lastUpdate = 0L
+
+                body.byteStream().use { input ->
+                    outFile.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            if (isStopped) {
+                                outFile.delete()
+                                return@use null
+                            }
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            totalRead += read
+
+                            val now = System.currentTimeMillis()
+                            if (now - lastUpdate > 450L) {
+                                lastUpdate = now
+                                val pct = if (contentLength > 0L) {
+                                    ((totalRead * 100L) / contentLength).toInt().coerceIn(1, 99)
+                                } else {
+                                    50
+                                }
+                                notificationManager.notify(
+                                    notifId,
+                                    buildProgressNotification(
+                                        applicationContext.getString(R.string.notif_downloading_video, pct),
+                                        pct,
+                                        contentLength <= 0L
+                                    )
+                                )
+                                dao.updateProgress(downloadId, pct, DownloadStatus.DOWNLOADING)
+                            }
+                        }
+                    }
+                }
+                if (totalRead <= 1024L) {
+                    outFile.delete()
+                    return@use null
+                }
+                outFile
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun hasAudioTrack(file: File): Boolean {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)
+                .equals("yes", ignoreCase = true)
+        } catch (_: Exception) {
+            true
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     private fun decodeMetaText(raw: String?): String? {

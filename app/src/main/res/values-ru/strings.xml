@@ -126,4 +126,27 @@
     <string name="ytdlp_init_error_title">Ошибка инициализации yt-dlp</string>
     <string name="ytdlp_init_error_message">Не удалось инициализировать движок yt-dlp. Загрузка видео может не работать, пока проблема не будет устранена.</string>
     <string name="msg_ytdlp_init_success">Движок yt-dlp успешно инициализирован</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">Добавлено загрузок в очередь: %1$d</string>
+    <string name="carousel_checking_post">Проверка публикации…</string>
+    <string name="carousel_dialog_title">Что скачать?</string>
+    <string name="carousel_summary_mixed">В посте %1$d объектов (%2$d фото, %3$d видео)</string>
+    <string name="carousel_summary_photos">В посте %1$d фото</string>
+    <string name="carousel_summary_videos">В посте %1$d видео</string>
+    <string name="carousel_current_item_info">Текущий объект: №%1$d (%2$s)</string>
+    <string name="media_type_photo">фото</string>
+    <string name="media_type_video">видео</string>
+    <string name="carousel_download_current">Скачать текущий (№%1$d)</string>
+    <string name="carousel_download_all">Скачать все (%1$d)</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">Обновление yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">Загрузка последней версии движка для стабильного скачивания.</string>
+    <string name="ytdlp_needs_update_title">Требуется обновление yt-dlp</string>
+    <string name="ytdlp_needs_update_message">Встроенная версия yt-dlp устарела. Скачайте последнюю версию, чтобы загрузки работали корректно.</string>
+    <string name="action_download_latest_ytdlp">Скачать последнюю версию</string>
+    <string name="settings_ytdlp_version_installed">Текущая версия: %1$s</string>
+    <string name="settings_ytdlp_version_bundled">Встроенная версия (устарела) • Нажмите для обновления</string>
 </resources>

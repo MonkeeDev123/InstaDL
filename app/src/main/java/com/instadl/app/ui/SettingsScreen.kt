@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import com.instadl.app.R
+import com.instadl.app.YtDlpUpdateState
 import com.instadl.app.data.AppThemeMode
 import com.instadl.app.data.YtDlpChannel
 
@@ -81,6 +82,8 @@ fun SettingsTab(viewModel: MainViewModel) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsState()
     val cacheSizeBytes by viewModel.cacheSizeBytes.collectAsState()
+    val ytDlpUpdateState by viewModel.ytDlpUpdateState.collectAsState()
+    val ytDlpVersion by viewModel.ytDlpVersion.collectAsState()
 
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -200,10 +203,19 @@ fun SettingsTab(viewModel: MainViewModel) {
                     onClick = { showChannelDialog = true }
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                val installedVersion = ytDlpVersion?.takeIf { it.isNotBlank() }
+                val updateSubtitle = when {
+                    ytDlpUpdateState is YtDlpUpdateState.Updating ->
+                        stringResource(R.string.msg_updating_ytdlp)
+                    installedVersion != null ->
+                        stringResource(R.string.settings_ytdlp_version_installed, installedVersion)
+                    else ->
+                        stringResource(R.string.settings_ytdlp_version_bundled)
+                }
                 SettingsRow(
                     icon = Icons.Rounded.SystemUpdate,
                     title = stringResource(R.string.settings_ytdlp_update),
-                    subtitle = stringResource(R.string.settings_ytdlp_update_subtitle),
+                    subtitle = updateSubtitle,
                     onClick = { viewModel.updateYtDlp() }
                 )
             }

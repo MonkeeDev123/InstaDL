@@ -126,4 +126,27 @@
     <string name="ytdlp_init_error_title">Error de inicialización de yt-dlp</string>
     <string name="ytdlp_init_error_message">No se pudo inicializar el motor yt-dlp. Es posible que las descargas de video no funcionen hasta resolver el problema.</string>
     <string name="msg_ytdlp_init_success">Motor yt-dlp inicializado correctamente</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">Se añadieron %1$d descargas a la cola</string>
+    <string name="carousel_checking_post">Analizando publicación…</string>
+    <string name="carousel_dialog_title">Elige qué descargar</string>
+    <string name="carousel_summary_mixed">La publicación tiene %1$d elementos (%2$d fotos, %3$d videos)</string>
+    <string name="carousel_summary_photos">La publicación tiene %1$d fotos</string>
+    <string name="carousel_summary_videos">La publicación tiene %1$d videos</string>
+    <string name="carousel_current_item_info">Elemento actual: n.º %1$d (%2$s)</string>
+    <string name="media_type_photo">foto</string>
+    <string name="media_type_video">video</string>
+    <string name="carousel_download_current">Descargar actual (n.º %1$d)</string>
+    <string name="carousel_download_all">Descargar todo (%1$d)</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">Actualizando yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">Descargando la última versión del motor para descargas estables.</string>
+    <string name="ytdlp_needs_update_title">Actualización de yt-dlp necesaria</string>
+    <string name="ytdlp_needs_update_message">La versión integrada de yt-dlp está desactualizada. Descarga la última versión para que las descargas funcionen correctamente.</string>
+    <string name="action_download_latest_ytdlp">Descargar última versión</string>
+    <string name="settings_ytdlp_version_installed">Versión actual: %1$s</string>
+    <string name="settings_ytdlp_version_bundled">Versión integrada (desactualizada) • Toca para actualizar</string>
 </resources>

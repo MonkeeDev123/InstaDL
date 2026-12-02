@@ -130,4 +130,27 @@
     <string name="ytdlp_init_error_title">yt-dlp initialization error</string>
     <string name="ytdlp_init_error_message">Failed to initialize the yt-dlp engine. Video downloads may not work until this issue is resolved.</string>
     <string name="msg_ytdlp_init_success">yt-dlp engine initialized successfully</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">Added %1$d downloads to queue</string>
+    <string name="carousel_checking_post">Checking post…</string>
+    <string name="carousel_dialog_title">Choose what to download</string>
+    <string name="carousel_summary_mixed">Post contains %1$d items (%2$d photos, %3$d videos)</string>
+    <string name="carousel_summary_photos">Post contains %1$d photos</string>
+    <string name="carousel_summary_videos">Post contains %1$d videos</string>
+    <string name="carousel_current_item_info">Current item: #%1$d (%2$s)</string>
+    <string name="media_type_photo">photo</string>
+    <string name="media_type_video">video</string>
+    <string name="carousel_download_current">Download current (#%1$d)</string>
+    <string name="carousel_download_all">Download all (%1$d)</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">Updating yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">Downloading the latest engine version for reliable downloads.</string>
+    <string name="ytdlp_needs_update_title">yt-dlp update required</string>
+    <string name="ytdlp_needs_update_message">The bundled yt-dlp version is outdated. Download the latest version so downloads work properly.</string>
+    <string name="action_download_latest_ytdlp">Download latest version</string>
+    <string name="settings_ytdlp_version_installed">Current version: %1$s</string>
+    <string name="settings_ytdlp_version_bundled">Bundled version (outdated) • Tap to update</string>
 </resources>

@@ -126,4 +126,27 @@
     <string name="ytdlp_init_error_title">Erro ao inicializar o yt-dlp</string>
     <string name="ytdlp_init_error_message">Não foi possível inicializar o motor yt-dlp. Os downloads de vídeo podem não funcionar até que o problema seja resolvido.</string>
     <string name="msg_ytdlp_init_success">Motor yt-dlp inicializado com sucesso</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">%1$d downloads adicionados à fila</string>
+    <string name="carousel_checking_post">Verificando publicação…</string>
+    <string name="carousel_dialog_title">Escolha o que baixar</string>
+    <string name="carousel_summary_mixed">A publicação contém %1$d itens (%2$d fotos, %3$d vídeos)</string>
+    <string name="carousel_summary_photos">A publicação contém %1$d fotos</string>
+    <string name="carousel_summary_videos">A publicação contém %1$d vídeos</string>
+    <string name="carousel_current_item_info">Item atual: nº %1$d (%2$s)</string>
+    <string name="media_type_photo">foto</string>
+    <string name="media_type_video">vídeo</string>
+    <string name="carousel_download_current">Baixar atual (nº %1$d)</string>
+    <string name="carousel_download_all">Baixar todos (%1$d)</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">Atualizando yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">Baixando a versão mais recente do motor para downloads confiáveis.</string>
+    <string name="ytdlp_needs_update_title">Atualização do yt-dlp necessária</string>
+    <string name="ytdlp_needs_update_message">A versão integrada do yt-dlp está desatualizada. Baixe a versão mais recente para que os downloads funcionem corretamente.</string>
+    <string name="action_download_latest_ytdlp">Baixar última versão</string>
+    <string name="settings_ytdlp_version_installed">Versão atual: %1$s</string>
+    <string name="settings_ytdlp_version_bundled">Versão integrada (desatualizada) • Toque para atualizar</string>
 </resources>

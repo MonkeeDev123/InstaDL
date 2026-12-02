@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -40,12 +41,15 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -85,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.instadl.app.R
 import com.instadl.app.YtDlpInitState
+import com.instadl.app.YtDlpUpdateState
 import com.instadl.app.data.DownloadEntity
 import com.instadl.app.data.DownloadStatus
 import kotlinx.coroutines.Dispatchers
@@ -100,7 +105,10 @@ import androidx.core.net.toUri
 fun InstaDLScreen(viewModel: MainViewModel) {
     val downloads by viewModel.downloads.collectAsState()
     val ytDlpInitState by viewModel.ytDlpInitState.collectAsState()
+    val ytDlpUpdateState by viewModel.ytDlpUpdateState.collectAsState()
     val ytDlpInitErrorDismissed by viewModel.ytDlpInitErrorDismissed.collectAsState()
+    val isCheckingPost by viewModel.isCheckingPost.collectAsState()
+    val pendingCarouselSelection by viewModel.pendingCarouselSelection.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -117,6 +125,19 @@ fun InstaDLScreen(viewModel: MainViewModel) {
             errorMessage = initErrorState.errorMessage,
             onRetry = { viewModel.retryYtDlpInit() },
             onDismiss = { viewModel.dismissYtDlpInitError() }
+        )
+    }
+
+    if (isCheckingPost) {
+        CheckingPostDialog(onCancel = { viewModel.cancelPostCheck() })
+    }
+
+    pendingCarouselSelection?.let { selection ->
+        CarouselDownloadDialog(
+            selection = selection,
+            onDownloadCurrent = { viewModel.downloadCarouselCurrent() },
+            onDownloadAll = { viewModel.downloadCarouselAll() },
+            onDismiss = { viewModel.dismissCarouselSelection() },
         )
     }
 
@@ -180,7 +201,9 @@ fun InstaDLScreen(viewModel: MainViewModel) {
                         it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
                     },
                     ytDlpInitState = ytDlpInitState,
+                    ytDlpUpdateState = ytDlpUpdateState,
                     onRetryYtDlpInit = { viewModel.retryYtDlpInit() },
+                    onUpdateYtDlp = { viewModel.updateYtDlp() },
                     onDownload = { viewModel.startDownload(it) },
                     onCancel = { viewModel.cancelDownload(it) }
                 )
@@ -259,6 +282,199 @@ private fun YtDlpInitErrorDialog(
 }
 
 @Composable
+private fun CheckingPostDialog(
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        text = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 3.dp
+                )
+                Text(
+                    text = stringResource(R.string.carousel_checking_post),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun CarouselDownloadDialog(
+    selection: PendingCarouselSelection,
+    onDownloadCurrent: () -> Unit,
+    onDownloadAll: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val postInfo = selection.postInfo
+    val items = postInfo.items
+    val currentItem = postInfo.currentItem
+    val videoCount = items.count { it.isVideo }
+    val photoCount = items.size - videoCount
+    val previewUrl = currentItem.thumbnailUrl ?: currentItem.mediaUrl.takeIf { !currentItem.isVideo }
+
+    val summaryText = when {
+        photoCount > 0 && videoCount > 0 -> stringResource(
+            R.string.carousel_summary_mixed,
+            items.size,
+            photoCount,
+            videoCount
+        )
+        videoCount > 0 -> stringResource(R.string.carousel_summary_videos, items.size)
+        else -> stringResource(R.string.carousel_summary_photos, items.size)
+    }
+    val currentTypeLabel = stringResource(
+        if (currentItem.isVideo) R.string.media_type_video else R.string.media_type_photo
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.carousel_dialog_title),
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!previewUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = previewUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (currentItem.isVideo) Icons.Rounded.Videocam else Icons.Rounded.Image,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (currentItem.isVideo && !previewUrl.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Videocam,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.inverseOnSurface,
+                                    modifier = Modifier
+                                        .padding(2.dp)
+                                        .size(14.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = summaryText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.carousel_current_item_info,
+                                currentItem.index,
+                                currentTypeLabel
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onDownloadCurrent,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.carousel_download_current,
+                                currentItem.index
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = onDownloadAll,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Collections,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.carousel_download_all,
+                                items.size
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
 private fun YtDlpInitErrorBanner(
     errorMessage: String?,
     onRetry: () -> Unit,
@@ -316,10 +532,120 @@ private fun YtDlpInitErrorBanner(
 }
 
 @Composable
+private fun YtDlpUpdatingBanner() {
+    ElevatedCard(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.ytdlp_updating_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.ytdlp_updating_banner_message),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun YtDlpNeedsUpdateBanner(
+    errorMessage: String?,
+    onUpdate: () -> Unit,
+) {
+    ElevatedCard(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SystemUpdate,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.ytdlp_needs_update_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+            Text(
+                text = stringResource(R.string.ytdlp_needs_update_message),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            errorMessage?.takeIf { it.isNotBlank() }?.let { details ->
+                Text(
+                    text = details,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Button(
+                    onClick = onUpdate,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_download_latest_ytdlp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DownloadTab(
     activeDownloads: List<DownloadEntity>,
     ytDlpInitState: YtDlpInitState,
+    ytDlpUpdateState: YtDlpUpdateState,
     onRetryYtDlpInit: () -> Unit,
+    onUpdateYtDlp: () -> Unit,
     onDownload: (String) -> Unit,
     onCancel: (DownloadEntity) -> Unit
 ) {
@@ -337,6 +663,23 @@ private fun DownloadTab(
                     errorMessage = ytDlpInitState.errorMessage,
                     onRetry = onRetryYtDlpInit
                 )
+            }
+        } else {
+            when (ytDlpUpdateState) {
+                YtDlpUpdateState.Updating -> {
+                    item(key = "ytdlp_updating") {
+                        YtDlpUpdatingBanner()
+                    }
+                }
+                is YtDlpUpdateState.NeedsUpdate -> {
+                    item(key = "ytdlp_needs_update") {
+                        YtDlpNeedsUpdateBanner(
+                            errorMessage = ytDlpUpdateState.errorMessage,
+                            onUpdate = onUpdateYtDlp
+                        )
+                    }
+                }
+                else -> Unit
             }
         }
         item {

@@ -126,4 +126,27 @@
     <string name="ytdlp_init_error_title">Erreur d\'initialisation de yt-dlp</string>
     <string name="ytdlp_init_error_message">Impossible d\'initialiser le moteur yt-dlp. Les téléchargements de vidéos risquent de ne pas fonctionner tant que le problème n\'est pas résolu.</string>
     <string name="msg_ytdlp_init_success">Moteur yt-dlp initialisé avec succès</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">%1$d téléchargements ajoutés à la file</string>
+    <string name="carousel_checking_post">Analyse de la publication…</string>
+    <string name="carousel_dialog_title">Choisir quoi télécharger</string>
+    <string name="carousel_summary_mixed">La publication contient %1$d éléments (%2$d photos, %3$d vidéos)</string>
+    <string name="carousel_summary_photos">La publication contient %1$d photos</string>
+    <string name="carousel_summary_videos">La publication contient %1$d vidéos</string>
+    <string name="carousel_current_item_info">Élément actuel : n° %1$d (%2$s)</string>
+    <string name="media_type_photo">photo</string>
+    <string name="media_type_video">vidéo</string>
+    <string name="carousel_download_current">Télécharger l\'actuel (n° %1$d)</string>
+    <string name="carousel_download_all">Tout télécharger (%1$d)</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">Mise à jour de yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">Téléchargement de la dernière version du moteur pour des téléchargements fiables.</string>
+    <string name="ytdlp_needs_update_title">Mise à jour de yt-dlp requise</string>
+    <string name="ytdlp_needs_update_message">La version intégrée de yt-dlp est obsolète. Téléchargez la dernière version pour que les téléchargements fonctionnent correctement.</string>
+    <string name="action_download_latest_ytdlp">Télécharger la dernière version</string>
+    <string name="settings_ytdlp_version_installed">Version actuelle : %1$s</string>
+    <string name="settings_ytdlp_version_bundled">Version intégrée (obsolète) • Appuyez pour mettre à jour</string>
 </resources>

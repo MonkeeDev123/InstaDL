@@ -126,4 +126,27 @@
     <string name="ytdlp_init_error_title">yt-dlp 初始化失败</string>
     <string name="ytdlp_init_error_message">无法初始化 yt-dlp 引擎。在解决此问题之前，视频下载可能无法正常工作。</string>
     <string name="msg_ytdlp_init_success">yt-dlp 引擎初始化成功</string>
+
+    <!-- Carousel / multi-item posts -->
+    <string name="default_carousel_item_title">Instagram (%1$d/%2$d)</string>
+    <string name="msg_downloads_queued_count">已将 %1$d 个下载添加到队列</string>
+    <string name="carousel_checking_post">正在检查帖子…</string>
+    <string name="carousel_dialog_title">选择下载方式</string>
+    <string name="carousel_summary_mixed">帖子包含 %1$d 个项目（%2$d 张照片，%3$d 个视频）</string>
+    <string name="carousel_summary_photos">帖子包含 %1$d 张照片</string>
+    <string name="carousel_summary_videos">帖子包含 %1$d 个视频</string>
+    <string name="carousel_current_item_info">当前项目：第 %1$d 项（%2$s）</string>
+    <string name="media_type_photo">照片</string>
+    <string name="media_type_video">视频</string>
+    <string name="carousel_download_current">下载当前项（第 %1$d 项）</string>
+    <string name="carousel_download_all">下载全部（%1$d 项）</string>
+
+    <!-- yt-dlp first-launch update & version -->
+    <string name="ytdlp_updating_banner_title">正在更新 yt-dlp…</string>
+    <string name="ytdlp_updating_banner_message">正在下载最新引擎版本以确保下载正常。</string>
+    <string name="ytdlp_needs_update_title">需要更新 yt-dlp</string>
+    <string name="ytdlp_needs_update_message">内置的 yt-dlp 版本已过时。请下载最新版本以确保下载功能正常工作。</string>
+    <string name="action_download_latest_ytdlp">下载最新版本</string>
+    <string name="settings_ytdlp_version_installed">当前版本：%1$s</string>
+    <string name="settings_ytdlp_version_bundled">内置版本（已过时）• 点击更新</string>
 </resources>
