@@ -153,4 +153,21 @@
     <string name="action_download_latest_ytdlp">Download latest version</string>
     <string name="settings_ytdlp_version_installed">Current version: %1$s</string>
     <string name="settings_ytdlp_version_bundled">Bundled version (outdated) • Tap to update</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">About &amp; Help</string>
+    <string name="about_dialog_title">About InstaDL</string>
+    <string name="about_description">InstaDL is a free, open-source, ad-free app for downloading Instagram Reels, videos, photos, and multi-item carousel posts directly on your device.</string>
+    <string name="about_how_it_works_title">How it works</string>
+    <string name="about_how_it_works_body">• Copy any public Instagram link and paste it here, or send it directly via the Share menu.\n• For carousel posts with multiple items, choose whether to download only the current slide or all items at once.\n• Media is processed locally using embedded yt-dlp and FFmpeg and saved to your gallery (Movies/InstaDL, Pictures/InstaDL) or a custom folder in Settings.</string>
+    <string name="about_tips_title">Tips &amp; troubleshooting</string>
+    <string name="about_tips_body">• Only public posts are supported — private or age-restricted content cannot be downloaded without login.\n• If Instagram changes break downloads, update yt-dlp (Nightly channel recommended) in Settings.</string>
+    <string name="about_privacy_title">Privacy &amp; open source</string>
+    <string name="about_privacy_body">No ads, no analytics, and no third-party downloader servers. All requests go directly from your device.</string>
+    <string name="about_app_version_label">App version</string>
+    <string name="about_ytdlp_version_label">yt-dlp version</string>
+    <string name="about_ytdlp_bundled">Bundled</string>
+    <string name="about_license_label">License</string>
+    <string name="about_license_value" translatable="false">GPL-3.0</string>
+    <string name="about_github_button" translatable="false">GitHub</string>
 </resources>

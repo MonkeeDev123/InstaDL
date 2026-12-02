@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0.3"
+        versionName = "1.0.4"
 
         // Build for 64-bit ARM processors (reduces APK size by nearly 3x).
         // If needed, add "armeabi-v7a" or "x86_64" for emulator support.

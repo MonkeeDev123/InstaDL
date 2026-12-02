@@ -149,4 +149,19 @@
     <string name="action_download_latest_ytdlp">Descargar última versión</string>
     <string name="settings_ytdlp_version_installed">Versión actual: %1$s</string>
     <string name="settings_ytdlp_version_bundled">Versión integrada (desactualizada) • Toca para actualizar</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">Ayuda e información</string>
+    <string name="about_dialog_title">Acerca de InstaDL</string>
+    <string name="about_description">InstaDL es una aplicación gratuita, de código abierto y sin anuncios para descargar Reels, videos, fotos y carruseles de Instagram directamente en tu dispositivo.</string>
+    <string name="about_how_it_works_title">Cómo funciona</string>
+    <string name="about_how_it_works_body">• Copia cualquier enlace público de Instagram y pégalo aquí, o envíalo directamente desde el menú Compartir.\n• En publicaciones tipo carrusel, elige si descargar solo el elemento actual o todos a la vez.\n• El contenido se procesa localmente con yt-dlp y FFmpeg integrados y se guarda en la galería (Movies/InstaDL, Pictures/InstaDL) o en la carpeta elegida en Ajustes.</string>
+    <string name="about_tips_title">Consejos y solución de problemas</string>
+    <string name="about_tips_body">• Solo se admiten publicaciones públicas; el contenido privado o con restricción de edad no se puede descargar sin iniciar sesión.\n• Si las descargas dejan de funcionar tras cambios en Instagram, actualiza yt-dlp en Ajustes (se recomienda el canal Nightly).</string>
+    <string name="about_privacy_title">Privacidad y código abierto</string>
+    <string name="about_privacy_body">Sin anuncios, sin rastreadores y sin servidores de terceros. Todas las solicitudes salen directamente desde tu dispositivo.</string>
+    <string name="about_app_version_label">Versión de la app</string>
+    <string name="about_ytdlp_version_label">Versión de yt-dlp</string>
+    <string name="about_ytdlp_bundled">Integrada</string>
+    <string name="about_license_label">Licencia</string>
 </resources>

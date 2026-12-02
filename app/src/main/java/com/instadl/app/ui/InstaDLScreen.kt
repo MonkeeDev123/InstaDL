@@ -2,6 +2,7 @@ package com.instadl.app.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -30,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -50,6 +52,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -106,12 +109,14 @@ fun InstaDLScreen(viewModel: MainViewModel) {
     val downloads by viewModel.downloads.collectAsState()
     val ytDlpInitState by viewModel.ytDlpInitState.collectAsState()
     val ytDlpUpdateState by viewModel.ytDlpUpdateState.collectAsState()
+    val ytDlpVersion by viewModel.ytDlpVersion.collectAsState()
     val ytDlpInitErrorDismissed by viewModel.ytDlpInitErrorDismissed.collectAsState()
     val isCheckingPost by viewModel.isCheckingPost.collectAsState()
     val pendingCarouselSelection by viewModel.pendingCarouselSelection.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -141,6 +146,13 @@ fun InstaDLScreen(viewModel: MainViewModel) {
         )
     }
 
+    if (showAboutDialog) {
+        AboutAppDialog(
+            ytDlpVersion = ytDlpVersion,
+            onDismiss = { showAboutDialog = false },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -155,7 +167,14 @@ fun InstaDLScreen(viewModel: MainViewModel) {
                     )
                 },
                 actions = {
-                    if (selectedTab == 1 && downloads.any {
+                    if (selectedTab == 0) {
+                        IconButton(onClick = { showAboutDialog = true }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                                contentDescription = stringResource(R.string.cd_about_app)
+                            )
+                        }
+                    } else if (selectedTab == 1 && downloads.any {
                             it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.FAILED
                         }
                     ) {
@@ -473,6 +492,177 @@ private fun CarouselDownloadDialog(
         }
     )
 }
+
+@Composable
+private fun AboutAppDialog(
+    ytDlpVersion: String?,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val appVersion = remember(context) { getAppVersionName(context) }
+    val engineVersionLabel = ytDlpVersion?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.about_ytdlp_bundled)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.about_dialog_title),
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = "v$appVersion",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.about_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                HorizontalDivider()
+
+                AboutSection(
+                    title = stringResource(R.string.about_how_it_works_title),
+                    body = stringResource(R.string.about_how_it_works_body),
+                )
+
+                AboutSection(
+                    title = stringResource(R.string.about_tips_title),
+                    body = stringResource(R.string.about_tips_body),
+                )
+
+                AboutSection(
+                    title = stringResource(R.string.about_privacy_title),
+                    body = stringResource(R.string.about_privacy_body),
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_app_version_label),
+                            value = appVersion
+                        )
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_ytdlp_version_label),
+                            value = engineVersionLabel
+                        )
+                        AboutInfoRow(
+                            label = stringResource(R.string.about_license_label),
+                            value = stringResource(R.string.about_license_value)
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        "https://github.com/MonkeeDev123/InstaDL".toUri()
+                    )
+                    runCatching { context.startActivity(intent) }
+                }
+            ) {
+                Text(stringResource(R.string.about_github_button))
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun AboutSection(
+    title: String,
+    body: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun AboutInfoRow(
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun getAppVersionName(context: Context): String = runCatching {
+    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        context.packageManager.getPackageInfo(
+            context.packageName,
+            PackageManager.PackageInfoFlags.of(0)
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    info.versionName?.takeIf { it.isNotBlank() } ?: "?"
+}.getOrDefault("?")
 
 @Composable
 private fun YtDlpInitErrorBanner(

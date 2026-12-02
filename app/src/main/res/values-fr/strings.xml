@@ -149,4 +149,19 @@
     <string name="action_download_latest_ytdlp">Télécharger la dernière version</string>
     <string name="settings_ytdlp_version_installed">Version actuelle : %1$s</string>
     <string name="settings_ytdlp_version_bundled">Version intégrée (obsolète) • Appuyez pour mettre à jour</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">Aide et à propos</string>
+    <string name="about_dialog_title">À propos d\'InstaDL</string>
+    <string name="about_description">InstaDL est une application gratuite, open source et sans publicité pour télécharger des Reels, vidéos, photos et carrousels Instagram directement sur votre appareil.</string>
+    <string name="about_how_it_works_title">Comment ça fonctionne</string>
+    <string name="about_how_it_works_body">• Copiez un lien Instagram public et collez-le ici, ou envoyez-le directement via le menu Partager.\n• Pour les publications carrousel contenant plusieurs éléments, choisissez de télécharger uniquement l\'élément actuel ou tous les éléments à la fois.\n• Les médias sont traités localement avec yt-dlp et FFmpeg intégrés et enregistrés dans la galerie (Movies/InstaDL, Pictures/InstaDL) ou dans le dossier choisi dans les Paramètres.</string>
+    <string name="about_tips_title">Conseils et dépannage</string>
+    <string name="about_tips_body">• Seules les publications publiques sont prises en charge : les contenus privés ou soumis à une limite d\'âge ne peuvent pas être téléchargés sans connexion.\n• Si les téléchargements cessent de fonctionner après des changements d\'Instagram, mettez à jour yt-dlp dans les Paramètres (canal Nightly recommandé).</string>
+    <string name="about_privacy_title">Confidentialité et open source</string>
+    <string name="about_privacy_body">Sans publicité, sans traceurs et sans serveurs tiers. Toutes les requêtes proviennent directement de votre appareil.</string>
+    <string name="about_app_version_label">Version de l\'app</string>
+    <string name="about_ytdlp_version_label">Version de yt-dlp</string>
+    <string name="about_ytdlp_bundled">Intégrée</string>
+    <string name="about_license_label">Licence</string>
 </resources>

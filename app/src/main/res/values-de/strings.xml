@@ -149,4 +149,19 @@
     <string name="action_download_latest_ytdlp">Neueste Version laden</string>
     <string name="settings_ytdlp_version_installed">Aktuelle Version: %1$s</string>
     <string name="settings_ytdlp_version_bundled">Integrierte Version (veraltet) • Zum Aktualisieren tippen</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">Hilfe &amp; Info</string>
+    <string name="about_dialog_title">Über InstaDL</string>
+    <string name="about_description">InstaDL ist eine kostenlose, werbefreie Open-Source-App zum Herunterladen von Instagram Reels, Videos, Fotos und Karussell-Beiträgen direkt auf deinem Gerät.</string>
+    <string name="about_how_it_works_title">So funktioniert es</string>
+    <string name="about_how_it_works_body">• Kopiere einen öffentlichen Instagram-Link und füge ihn hier ein, oder sende ihn direkt über das Teilen-Menü.\n• Bei Karussell-Beiträgen mit mehreren Elementen kannst du nur das aktuelle Element oder alle Elemente auf einmal herunterladen.\n• Medien werden lokal mit integriertem yt-dlp und FFmpeg verarbeitet und in der Galerie (Movies/InstaDL, Pictures/InstaDL) oder einem eigenen Ordner gespeichert.</string>
+    <string name="about_tips_title">Tipps &amp; Fehlerbehebung</string>
+    <string name="about_tips_body">• Es werden nur öffentliche Beiträge unterstützt – private oder altersbeschränkte Inhalte können ohne Anmeldung nicht geladen werden.\n• Falls Downloads nach Instagram-Änderungen fehlschlagen, aktualisiere yt-dlp in den Einstellungen (Nightly-Kanal empfohlen).</string>
+    <string name="about_privacy_title">Datenschutz &amp; Open Source</string>
+    <string name="about_privacy_body">Keine Werbung, kein Tracking und keine Drittanbieter-Server. Alle Anfragen erfolgen direkt von deinem Gerät.</string>
+    <string name="about_app_version_label">App-Version</string>
+    <string name="about_ytdlp_version_label">yt-dlp-Version</string>
+    <string name="about_ytdlp_bundled">Integriert</string>
+    <string name="about_license_label">Lizenz</string>
 </resources>

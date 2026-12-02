@@ -149,4 +149,19 @@
     <string name="action_download_latest_ytdlp">Baixar última versão</string>
     <string name="settings_ytdlp_version_installed">Versão atual: %1$s</string>
     <string name="settings_ytdlp_version_bundled">Versão integrada (desatualizada) • Toque para atualizar</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">Ajuda e sobre</string>
+    <string name="about_dialog_title">Sobre o InstaDL</string>
+    <string name="about_description">O InstaDL é um aplicativo gratuito, de código aberto e sem anúncios para baixar Reels, vídeos, fotos e carrosséis do Instagram diretamente no seu dispositivo.</string>
+    <string name="about_how_it_works_title">Como funciona</string>
+    <string name="about_how_it_works_body">• Copie qualquer link público do Instagram e cole aqui, ou envie diretamente pelo menu Compartilhar.\n• Em publicações de carrossel com vários itens, escolha baixar apenas o item atual ou todos de uma vez.\n• A mídia é processada localmente com yt-dlp e FFmpeg integrados e salva na galeria (Movies/InstaDL, Pictures/InstaDL) ou na pasta escolhida em Configurações.</string>
+    <string name="about_tips_title">Dicas e solução de problemas</string>
+    <string name="about_tips_body">• Apenas publicações públicas são suportadas — conteúdos privados ou com restrição de idade não podem ser baixados sem login.\n• Se os downloads pararem de funcionar após mudanças no Instagram, atualize o yt-dlp em Configurações (canal Nightly recomendado).</string>
+    <string name="about_privacy_title">Privacidade e código aberto</string>
+    <string name="about_privacy_body">Sem anúncios, sem rastreadores e sem servidores de terceiros. Todas as solicitações saem diretamente do seu dispositivo.</string>
+    <string name="about_app_version_label">Versão do app</string>
+    <string name="about_ytdlp_version_label">Versão do yt-dlp</string>
+    <string name="about_ytdlp_bundled">Integrada</string>
+    <string name="about_license_label">Licença</string>
 </resources>

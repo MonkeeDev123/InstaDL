@@ -149,4 +149,19 @@
     <string name="action_download_latest_ytdlp">Скачать последнюю версию</string>
     <string name="settings_ytdlp_version_installed">Текущая версия: %1$s</string>
     <string name="settings_ytdlp_version_bundled">Встроенная версия (устарела) • Нажмите для обновления</string>
+
+    <!-- About / Help dialog -->
+    <string name="cd_about_app">Справка о приложении</string>
+    <string name="about_dialog_title">О приложении InstaDL</string>
+    <string name="about_description">InstaDL — бесплатное приложение с открытым исходным кодом и без рекламы для скачивания Reels, видео, фото и каруселей из Instagram прямо на вашем устройстве.</string>
+    <string name="about_how_it_works_title">Как это работает</string>
+    <string name="about_how_it_works_body">• Скопируйте ссылку на публичный пост Instagram и вставьте её на главный экран, либо отправьте напрямую через меню «Поделиться».\n• Для постов-каруселей с несколькими файлами можно скачать только текущий объект или сразу все объекты из поста.\n• Загрузка и обработка выполняются локально с помощью встроенных yt-dlp и FFmpeg, а файлы сохраняются в галерею (Movies/InstaDL, Pictures/InstaDL) или в выбранную папку в настройках.</string>
+    <string name="about_tips_title">Полезно знать</string>
+    <string name="about_tips_body">• Поддерживаются только публичные публикации — закрытые аккаунты и посты с возрастными ограничениями недоступны без входа.\n• Если скачивание видео перестало работать после изменений в Instagram, обновите yt-dlp в «Настройках» (рекомендуется канал Nightly).</string>
+    <string name="about_privacy_title">Приватность и открытый код</string>
+    <string name="about_privacy_body">Никакой рекламы, трекеров и сторонних серверов — все запросы идут напрямую с вашего устройства.</string>
+    <string name="about_app_version_label">Версия приложения</string>
+    <string name="about_ytdlp_version_label">Версия yt-dlp</string>
+    <string name="about_ytdlp_bundled">Встроенная</string>
+    <string name="about_license_label">Лицензия</string>
 </resources>
