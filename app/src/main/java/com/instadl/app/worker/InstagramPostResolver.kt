@@ -171,6 +171,7 @@ internal object InstagramPostResolver {
         requestedIndex: Int?,
     ): InstagramPostInfo? {
         return try {
+            InstaApp.ensureEngineReadyForDownload(context)
             InstaApp.withYtDlpLock {
                 InstaApp.ensureEngineInitialized(context)
                 val canonicalUrl = InstagramCarouselParser.buildCanonicalPostUrl(shortcode)

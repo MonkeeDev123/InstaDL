@@ -194,7 +194,21 @@ class DownloadWorker(
                 )
             }
 
-            InstaApp.ensureEngineInitialized(applicationContext)
+            if (InstaApp.isUpdateNeededOrRunning(applicationContext)) {
+                val updatingText = applicationContext.getString(R.string.ytdlp_updating_banner_title)
+                notificationManager.notify(
+                    notifId,
+                    buildProgressNotification(updatingText, 0, true)
+                )
+                dao.updateProgress(downloadId, 0, DownloadStatus.DOWNLOADING, updatingText)
+            }
+            InstaApp.ensureEngineReadyForDownload(applicationContext)
+            dao.updateProgress(
+                downloadId,
+                0,
+                DownloadStatus.DOWNLOADING,
+                applicationContext.getString(R.string.status_downloading)
+            )
 
             val ytdlpOutcome = executeYtDlp(
                 url = url,
@@ -648,7 +662,17 @@ class DownloadWorker(
         playlistItem: Int,
     ): YtDlpExecutionOutcome {
         return runCatching {
-            InstaApp.ensureEngineInitialized(applicationContext)
+            if (InstaApp.isUpdateNeededOrRunning(applicationContext)) {
+                notificationManager.notify(
+                    notifId,
+                    buildProgressNotification(
+                        applicationContext.getString(R.string.ytdlp_updating_banner_title),
+                        0,
+                        true
+                    )
+                )
+            }
+            InstaApp.ensureEngineReadyForDownload(applicationContext)
             executeYtDlp(
                 url = url,
                 tempDir = tempDir,
